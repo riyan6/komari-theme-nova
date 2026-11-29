@@ -109,15 +109,18 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
       ? "0%"
       : `${effectiveLossPercent.toFixed(1).replace(/\.0$/, "")}%`;
 
+  const hitHeight = height <= 6 ? 16 : height;
+  const hoverScaleY = height <= 6 ? 1.75 : 1.2;
+
   return (
     <div
       className={cn("relative w-full select-none", className)}
       onMouseLeave={() => setHoveredIdx(null)}
     >
       <div
-        className="grid w-full"
+        className="grid w-full items-center"
         style={{
-          height,
+          height: hitHeight,
           gap: `${gap}px`,
           gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`,
         }}
@@ -142,14 +145,19 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
             <span
               key={idx}
               onMouseEnter={() => setHoveredIdx(idx)}
-              className="block h-full w-full transition-transform duration-100"
-              style={{
-                borderRadius: `${radius}px`,
-                backgroundColor: color,
-                transform: isActive ? "scaleY(1.2)" : undefined,
-                opacity: hoveredIdx !== null && !isActive ? 0.8 : 1,
-              }}
-            />
+              className="flex h-full w-full items-center"
+            >
+              <span
+                className="block w-full transition-[transform,opacity] duration-100"
+                style={{
+                  height,
+                  borderRadius: `${radius}px`,
+                  backgroundColor: color,
+                  transform: isActive ? `scaleY(${hoverScaleY})` : undefined,
+                  opacity: hoveredIdx !== null && !isActive ? 0.72 : 1,
+                }}
+              />
+            </span>
           );
         })}
       </div>

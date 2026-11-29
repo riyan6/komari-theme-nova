@@ -2,12 +2,9 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUpDown } from "lucide-react";
 import {
   Chip,
-  DualSparkline,
   LossBadge,
-  RingGauge,
   SignalStrip,
   StatusDot,
 } from "@/components/koumei";
@@ -39,6 +36,118 @@ function getDaysColor(daysLeft: number | null): MetricColorKey | "neutral" {
   return "danger";
 }
 
+interface CardMetricRowProps {
+  label: string;
+  spec: string;
+  rightText: string;
+  percent: number;
+  color: MetricColorKey;
+  online: boolean;
+  unlimited?: boolean;
+  mutedRight?: boolean;
+}
+
+const CardMetricRow: React.FC<CardMetricRowProps> = ({
+  label,
+  spec,
+  rightText,
+  percent,
+  color,
+  online,
+  unlimited = false,
+  mutedRight = false,
+}) => {
+  const safePercent = Number.isFinite(percent)
+    ? Math.min(100, Math.max(0, percent))
+    : 0;
+  const resolvedColor = resolveThresholdColor(safePercent, color, !online);
+  const showFill = !unlimited && online && safePercent >= 0.5;
+
+  const rightColorClass = !online
+    ? "text-[var(--fg-subtle)]"
+    : mutedRight
+      ? "text-[var(--fg-muted)]"
+      : resolvedColor === "danger"
+        ? "text-[var(--c-danger-600)]"
+        : resolvedColor === "warn"
+          ? "text-[var(--c-warn-600)]"
+          : "text-[var(--fg)]";
+
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2 whitespace-nowrap">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <span className="w-8 shrink-0 text-[11px] font-medium text-[var(--fg-muted)]">
+            {label}
+          </span>
+          <span className="km-num min-w-0 truncate text-[11px] font-normal text-[var(--fg-muted)]">
+            {spec}
+          </span>
+        </div>
+        <span className={`km-num shrink-0 text-[12px] font-semibold ${rightColorClass}`}>
+          {rightText}
+        </span>
+      </div>
+
+      <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full bg-[var(--track)]">
+        {unlimited ? (
+          online && <div className="km-bar-unlimited h-full w-full rounded-full" />
+        ) : (
+          showFill && (
+            <div
+              className="h-full rounded-full transition-[width,background-color] duration-300 ease-out"
+              style={{
+                width: `${Math.min(100, Math.max(2, safePercent))}%`,
+                backgroundColor: METRIC_CSS_VARS[resolvedColor].main,
+              }}
+            />
+          )
+        )}
+      </div>
+    </div>
+  );
+};
+
+const SPEED_BAR_HEIGHTS = [4, 6, 8, 10, 12] as const;
+
+function getSpeedLevel(bytesPerSec: number, online: boolean): number {
+  if (!online || !Number.isFinite(bytesPerSec) || bytesPerSec < 1024) return 0;
+  if (bytesPerSec < 65_536) return 1;
+  if (bytesPerSec < 1_048_576) return 2;
+  if (bytesPerSec < 10_485_760) return 3;
+  if (bytesPerSec < 52_428_800) return 4;
+  return 5;
+}
+
+const SpeedLevelMeter: React.FC<{ bytesPerSec: number; online: boolean }> = ({
+  bytesPerSec,
+  online,
+}) => {
+  const level = getSpeedLevel(bytesPerSec, online);
+  const activeColor = level === 5 ? "var(--c-warn)" : "var(--c-down)";
+
+  return (
+    <div
+      className="flex items-end gap-[2px]"
+      aria-hidden="true"
+    >
+      {SPEED_BAR_HEIGHTS.map((height, idx) => {
+        const active = idx < level;
+        return (
+          <span
+            key={height}
+            className="w-[3px] rounded-full transition-colors duration-200"
+            style={{
+              height,
+              backgroundColor: active ? activeColor : "var(--track)",
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
 export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
   nodes,
   pingPreviewMap,
@@ -54,16 +163,24 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
         const pingPreview = node.online
           ? pingPreviewMap.get(node.uuid)
           : undefined;
-
-        const downSeries = node.history.map((s) => (s.down ?? 0) * 1024);
-        const upSeries = node.history.map((s) => (s.up ?? 0) * 1024);
+        const hasAnyLoss = Boolean(
+          pingPreview?.targets.some(
+            (target) =>
+              typeof target.lossPercent === "number" &&
+              Number.isFinite(target.lossPercent) &&
+              target.lossPercent >= 0.05,
+          ),
+        );
 
         const hasLimit = node.trafficLimit > 0;
         const trafficPct = hasLimit
           ? Math.min(100, Math.max(0, node.trafficPercent))
           : 0;
-        const trafficColor = resolveThresholdColor(trafficPct, "traffic");
-        const trafficAlert = hasLimit && trafficPct >= 70;
+        const trafficRightText = !hasLimit
+          ? "∞"
+          : trafficPct > 0 && trafficPct < 1
+            ? "<1%"
+            : `${Math.round(trafficPct)}%`;
 
         const billing = formatBillingInfo(
           {
@@ -105,13 +222,13 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
             }}
             tabIndex={0}
             role="button"
-            className={`group km-glass km-glass-hover flex min-w-0 cursor-pointer flex-col gap-1.5 !rounded-[16px] p-4 focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+            className={`group km-glass km-glass-hover flex min-w-0 cursor-pointer flex-col gap-2 !rounded-[16px] p-4 focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
               !node.online
                 ? "border-t-2 border-t-[var(--c-danger)] border-[var(--c-danger)]/20 bg-[color-mix(in_oklab,var(--c-danger)_2.5%,var(--surface-solid))]"
                 : ""
             }`}
           >
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
               {/* 1. Header: Flag + 14px Name aligned with OsIcon/StatusDot or Offline Pill */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -142,151 +259,120 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                 )}
               </div>
 
-              {/* 2. Three 52px RingGauges */}
-              <div className="grid grid-cols-3 gap-1.5">
-                <div className="flex min-w-0 flex-col items-center text-center">
-                  <RingGauge
-                    value={node.cpu}
-                    size={52}
-                    stroke={5}
-                    color="cpu"
-                    muted={!node.online}
-                  />
-                  <div className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-[14px] text-[var(--fg-muted)]">
-                    CPU
-                  </div>
-                  <div className="km-num w-full truncate whitespace-nowrap text-[11px] font-normal leading-[14px] text-[var(--fg-muted)]">
-                    {node.cores}C · {node.online ? node.load1.toFixed(2) : "—"}
-                  </div>
-                </div>
-
-                <div className="flex min-w-0 flex-col items-center text-center">
-                  <RingGauge
-                    value={node.mem}
-                    size={52}
-                    stroke={5}
-                    color="mem"
-                    muted={!node.online}
-                  />
-                  <div className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-[14px] text-[var(--fg-muted)]">
-                    {t("nodeCard.ram")}
-                  </div>
-                  <div className="km-num w-full truncate whitespace-nowrap text-[11px] font-normal leading-[14px] text-[var(--fg-muted)]">
-                    {node.online
-                      ? `${formatCompactBytes(node.memUsed)} / ${formatCompactBytes(node.memTotal)}`
-                      : `— / ${formatCompactBytes(node.memTotal)}`}
-                  </div>
-                </div>
-
-                <div className="flex min-w-0 flex-col items-center text-center">
-                  <RingGauge
-                    value={node.disk}
-                    size={52}
-                    stroke={5}
-                    color="disk"
-                    muted={!node.online}
-                  />
-                  <div className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-[14px] text-[var(--fg-muted)]">
-                    {t("nodeCard.disk")}
-                  </div>
-                  <div className="km-num w-full truncate whitespace-nowrap text-[11px] font-normal leading-[14px] text-[var(--fg-muted)]">
-                    {node.online
-                      ? `${formatCompactBytes(node.diskUsed)} / ${formatCompactBytes(node.diskTotal)}`
-                      : `— / ${formatCompactBytes(node.diskTotal)}`}
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Traffic Row + 6px Progress Bar */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between gap-2 whitespace-nowrap text-[12px]">
-                  <span className="inline-flex items-center gap-1.5 text-[var(--fg-muted)]">
-                    <ArrowUpDown
-                      size={13}
-                      className="shrink-0"
-                      style={{
-                        color: !node.online
-                          ? "var(--fg-subtle)"
-                          : trafficAlert
-                            ? METRIC_CSS_VARS[trafficColor].strong
-                            : "var(--fg-muted)",
-                      }}
-                    />
-                    <span>{text.traffic}</span>
-                  </span>
-                  <span className="km-num truncate text-[var(--fg)]">
-                    {hasLimit
-                      ? `${formatCompactBytes(node.trafficUsed)} / ${formatCompactBytes(node.trafficLimit)}`
-                      : `${formatCompactBytes(node.total)} / ∞`}
-                  </span>
-                </div>
-
-                {hasLimit ? (
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--track)]">
-                    <div
-                      className="h-full rounded-full transition-all duration-500 ease-out"
-                      style={{
-                        width: `${trafficPct}%`,
-                        background: node.online
-                          ? `linear-gradient(90deg, ${METRIC_CSS_VARS[trafficColor].main}, ${METRIC_CSS_VARS[trafficColor].strong})`
-                          : "var(--fg-subtle)",
-                        opacity: node.online ? 1 : 0.35,
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <div
-                    className={`h-1.5 w-full rounded-full ${
-                      node.online ? "km-bar-unlimited" : "bg-[var(--track)]"
-                    }`}
-                  />
-                )}
-              </div>
-
-              {/* 4. Borderless Live Speed Row + Elastic 24px Sparkline */}
-              <div className="flex items-center gap-2 whitespace-nowrap">
-                <span
-                  className="km-num shrink-0 text-[12px]"
-                  style={{
-                    color: node.online
-                      ? "var(--c-down-600)"
-                      : "var(--fg-subtle)",
-                  }}
-                >
-                  ↓ {node.online ? formatCompactSpeed(node.downBytes) : "—"}
-                </span>
-
-                <DualSparkline
-                  responsive
-                  down={downSeries}
-                  up={upSeries}
-                  height={24}
-                  muted={!node.online}
-                  formatValue={(v) => formatCompactSpeed(v)}
-                  className="min-w-0 flex-1"
+              {/* 2. Precision Horizontal Metric Bars: CPU / RAM / Disk / Traffic */}
+              <div className="space-y-2 pt-0.5">
+                <CardMetricRow
+                  label="CPU"
+                  spec={`${node.cores}C · ${node.online ? node.load1.toFixed(2) : "—"}`}
+                  rightText={node.online ? `${Math.round(node.cpu)}%` : "—"}
+                  percent={node.cpu}
+                  color="cpu"
+                  online={node.online}
                 />
 
-                <span
-                  className="km-num shrink-0 text-right text-[12px]"
-                  style={{
-                    color: node.online ? "var(--c-up-600)" : "var(--fg-subtle)",
-                  }}
-                >
-                  ↑ {node.online ? formatCompactSpeed(node.upBytes) : "—"}
-                </span>
+                <CardMetricRow
+                  label={t("nodeCard.ram")}
+                  spec={
+                    node.online
+                      ? `${formatCompactBytes(node.memUsed)} / ${formatCompactBytes(node.memTotal)}`
+                      : `— / ${formatCompactBytes(node.memTotal)}`
+                  }
+                  rightText={node.online ? `${Math.round(node.mem)}%` : "—"}
+                  percent={node.mem}
+                  color="mem"
+                  online={node.online}
+                />
+
+                <CardMetricRow
+                  label={t("nodeCard.disk")}
+                  spec={
+                    node.online
+                      ? `${formatCompactBytes(node.diskUsed)} / ${formatCompactBytes(node.diskTotal)}`
+                      : `— / ${formatCompactBytes(node.diskTotal)}`
+                  }
+                  rightText={node.online ? `${Math.round(node.disk)}%` : "—"}
+                  percent={node.disk}
+                  color="disk"
+                  online={node.online}
+                />
+
+                <CardMetricRow
+                  label={text.traffic}
+                  spec={
+                    hasLimit
+                      ? `${formatCompactBytes(node.trafficUsed)} / ${formatCompactBytes(node.trafficLimit)}`
+                      : formatCompactBytes(node.total)
+                  }
+                  rightText={trafficRightText}
+                  percent={trafficPct >= 1 ? trafficPct : 0}
+                  color="traffic"
+                  online={node.online}
+                  unlimited={!hasLimit}
+                  mutedRight={!hasLimit || trafficPct < 1}
+                />
               </div>
 
-              {/* 5. Delay / Loss Section (with unified-height placeholder when no data) */}
+              {/* 3. Live Speed Row + Logarithmic Activity Level Meter */}
+              <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2">
+                <div className="flex min-w-0 items-center gap-3 whitespace-nowrap text-[12px]">
+                  <span className="km-num inline-flex items-center gap-1">
+                    <span
+                      className={
+                        node.online
+                          ? "text-[var(--c-down-600)]"
+                          : "text-[var(--fg-subtle)]"
+                      }
+                    >
+                      ↓
+                    </span>
+                    <span
+                      className={
+                        node.online
+                          ? "text-[var(--fg)]"
+                          : "text-[var(--fg-subtle)]"
+                      }
+                    >
+                      {node.online ? formatCompactSpeed(node.downBytes) : "—"}
+                    </span>
+                  </span>
+
+                  <span className="km-num inline-flex items-center gap-1">
+                    <span
+                      className={
+                        node.online
+                          ? "text-[var(--c-up-600)]"
+                          : "text-[var(--fg-subtle)]"
+                      }
+                    >
+                      ↑
+                    </span>
+                    <span
+                      className={
+                        node.online
+                          ? "text-[var(--fg)]"
+                          : "text-[var(--fg-subtle)]"
+                      }
+                    >
+                      {node.online ? formatCompactSpeed(node.upBytes) : "—"}
+                    </span>
+                  </span>
+                </div>
+
+                <SpeedLevelMeter
+                  bytesPerSec={node.online ? node.downBytes + node.upBytes : 0}
+                  online={node.online}
+                />
+              </div>
+
+              {/* 4. Delay / Loss Section (4px sleek signal rails aligned with metric rows) */}
               {pingPreview && pingPreview.targets.length > 0 ? (
-                <div className="space-y-1 border-t border-[var(--border)] pt-1.5">
-                  <div className="whitespace-nowrap text-[11px] font-medium leading-none text-[var(--fg-muted)]">
-                    {text.delayLossTitle}
-                  </div>
+                <div className="border-t border-[var(--border)] pt-2">
                   <div
-                    className="grid items-center gap-x-1.5 gap-y-1.5"
+                    className="grid items-center gap-x-2 gap-y-1"
                     style={{
-                      gridTemplateColumns:
-                        "6px fit-content(64px) minmax(0, 1fr) 48px 44px",
+                      gridTemplateColumns: hasAnyLoss
+                        ? "fit-content(64px) minmax(0, 1fr) 42px 42px"
+                        : "fit-content(64px) minmax(0, 1fr) 42px",
                     }}
                   >
                     {pingPreview.targets.map((target) => {
@@ -294,50 +380,48 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                       return (
                         <React.Fragment key={target.taskId}>
                           <span
-                            className="h-1.5 w-1.5 rounded-full"
-                            style={{ backgroundColor: target.color }}
-                          />
-                          <span
                             title={target.name}
-                            className="min-w-[28px] max-w-[64px] truncate whitespace-nowrap text-[12px] font-medium leading-5 text-[var(--fg)]"
+                            className="min-w-[32px] max-w-[64px] truncate whitespace-nowrap text-[11px] font-medium leading-[18px] text-[var(--fg-muted)]"
                           >
                             {formatShortIspName(target.name)}
                           </span>
                           <SignalStrip
                             buckets={target.buckets20}
                             p50Ms={target.p50Ms}
-                            height={10}
+                            height={4}
                             gap={1.5}
-                            radius={2}
+                            radius={999}
                             displayRangeHours={1}
                             className="w-full min-w-0"
                           />
-                          <span className="km-num w-[48px] text-right text-[12px] font-semibold leading-5 whitespace-nowrap text-[var(--fg)]">
+                          <span className="km-num text-right text-[11.5px] font-semibold leading-[18px] whitespace-nowrap text-[var(--fg)]">
                             {msValue !== null
                               ? `${Math.round(msValue)}ms`
                               : "—"}
                           </span>
-                          <div className="flex w-[44px] items-center justify-end">
-                            <LossBadge
-                              lossPercent={target.lossPercent}
-                              className="h-[16px] rounded-[5px] px-1.5 text-[10.5px]"
-                            />
-                          </div>
+                          {hasAnyLoss && (
+                            <div className="flex w-[42px] items-center justify-end">
+                              <LossBadge
+                                lossPercent={target.lossPercent}
+                                className="h-[16px] rounded-[5px] px-1.5 text-[10.5px]"
+                              />
+                            </div>
+                          )}
                         </React.Fragment>
                       );
                     })}
                   </div>
                 </div>
               ) : (
-                <div className="border-t border-[var(--border)] pt-1.5">
-                  <div className="flex h-[78px] items-center justify-center rounded-[12px] border border-dashed border-[var(--border)] px-3 text-center text-[12px] text-[var(--fg-subtle)]">
+                <div className="border-t border-[var(--border)] pt-2">
+                  <div className="flex h-[62px] items-center justify-center rounded-[10px] border border-dashed border-[var(--border)] px-3 text-center text-[11px] text-[var(--fg-subtle)]">
                     {text.noPingConfigured}
                   </div>
                 </div>
               )}
             </div>
 
-            {/* 6. Bottom Chip Row: Price, Remaining Days, Uptime */}
+            {/* 5. Bottom Chip Row: Price, Remaining Days, Uptime */}
             {hasChips && (
               <div className="mt-auto flex items-center gap-1.5 overflow-hidden border-t border-[var(--border)] pt-1.5 whitespace-nowrap">
                 {billing.priceText && (
