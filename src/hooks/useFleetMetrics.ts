@@ -22,10 +22,19 @@ import {
   toPingTaskMap,
 } from "@/utils/metricSeries";
 
+export const UNGROUPED_KEY = "__ungrouped__";
+
 export interface RegionStatItem {
   code: string;
   count: number;
   color: string;
+}
+
+export interface GroupStatItem {
+  key: string;
+  name: string;
+  count: number;
+  isUngrouped: boolean;
 }
 
 export interface FleetMetricsSummary {
@@ -47,6 +56,7 @@ export interface FleetMetricsSummary {
   yearlyCost: number;
   remainingValue: number;
   regionStats: RegionStatItem[];
+  groupStats: GroupStatItem[];
   downSeries: Array<{ time: number; value: number }>;
   upSeries: Array<{ time: number; value: number }>;
 }
@@ -91,6 +101,7 @@ export function useFleetMetrics(
     let yearlyCost = 0;
     let remainingValue = 0;
     const regionCountMap = new Map<string, number>();
+    const groupCountMap = new Map<string, number>();
 
     for (const node of nodes) {
       if (node.online) {
@@ -123,6 +134,10 @@ export function useFleetMetrics(
 
       const code = node.region.trim().toUpperCase() || "UN";
       regionCountMap.set(code, (regionCountMap.get(code) ?? 0) + 1);
+
+      const rawGroup = node.group.trim();
+      const groupKey = rawGroup || UNGROUPED_KEY;
+      groupCountMap.set(groupKey, (groupCountMap.get(groupKey) ?? 0) + 1);
     }
 
     const regionStats: RegionStatItem[] = Array.from(regionCountMap.entries())
@@ -135,6 +150,33 @@ export function useFleetMetrics(
         if (b.count !== a.count) return b.count - a.count;
         return a.code.localeCompare(b.code);
       });
+
+    const ungroupedCount = groupCountMap.get(UNGROUPED_KEY) ?? 0;
+    const namedGroups: GroupStatItem[] = Array.from(groupCountMap.entries())
+      .filter(([key]) => key !== UNGROUPED_KEY)
+      .map(([name, count]) => ({
+        key: name,
+        name,
+        count,
+        isUngrouped: false,
+      }))
+      .sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count;
+        return a.name.localeCompare(b.name);
+      });
+
+    const groupStats: GroupStatItem[] =
+      namedGroups.length > 0 && ungroupedCount > 0
+        ? [
+            ...namedGroups,
+            {
+              key: UNGROUPED_KEY,
+              name: "",
+              count: ungroupedCount,
+              isUngrouped: true,
+            },
+          ]
+        : namedGroups;
 
     return {
       onlineCount,
@@ -155,6 +197,7 @@ export function useFleetMetrics(
       yearlyCost,
       remainingValue,
       regionStats,
+      groupStats,
     };
   }, [nodes, cnyRates]);
 

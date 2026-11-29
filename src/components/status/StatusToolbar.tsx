@@ -12,8 +12,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { RegionFlag } from "./NodeBadges";
-import type { RegionStatItem } from "@/hooks/useFleetMetrics";
+import type { GroupStatItem } from "@/hooks/useFleetMetrics";
 import { useKoumeiText } from "@/lib/koumei-i18n";
 
 export type StatusViewMode = "card" | "table";
@@ -40,12 +39,9 @@ export type SmartFilterKey =
   | "expiring";
 
 export interface StatusToolbarProps {
-  regionStats: RegionStatItem[];
-  totalCount: number;
-  selectedRegion: string;
-  hoveredRegion: string | null;
-  onSelectRegion: (region: string) => void;
-  onHoverRegion: (region: string | null) => void;
+  groupStats: GroupStatItem[];
+  selectedGroup: string;
+  onSelectGroup: (group: string) => void;
   smartFilter: SmartFilterKey;
   onSelectSmartFilter: (key: SmartFilterKey) => void;
   smartCounts: {
@@ -62,15 +58,13 @@ export interface StatusToolbarProps {
   onToggleSortDir: () => void;
   viewMode: StatusViewMode;
   setViewMode: (mode: StatusViewMode) => void;
+  className?: string;
 }
 
 export const StatusToolbar: React.FC<StatusToolbarProps> = ({
-  regionStats,
-  totalCount,
-  selectedRegion,
-  hoveredRegion,
-  onSelectRegion,
-  onHoverRegion,
+  groupStats,
+  selectedGroup,
+  onSelectGroup,
   smartFilter,
   onSelectSmartFilter,
   smartCounts,
@@ -82,6 +76,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
   onToggleSortDir,
   viewMode,
   setViewMode,
+  className,
 }) => {
   const { t } = useTranslation();
   const text = useKoumeiText();
@@ -204,64 +199,50 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
     { key: "table", label: text.viewTable, icon: <List size={13} /> },
   ];
 
-  const renderRegionChips = () => (
+  const renderGroupChips = () => (
     <div className="km-no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto">
       <button
         type="button"
-        onClick={() => onSelectRegion("all")}
+        onClick={() => onSelectGroup("all")}
         className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-[12px] transition-colors ${
-          selectedRegion === "all"
+          selectedGroup === "all"
             ? "font-semibold text-[var(--fg)]"
             : "font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
         }`}
       >
-        {selectedRegion === "all" && (
+        {selectedGroup === "all" && (
           <motion.span
-            layoutId={reducedMotion ? undefined : "koumei-region-chip"}
+            layoutId={reducedMotion ? undefined : "koumei-group-chip"}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
             className="absolute inset-0 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
           />
         )}
         <span className="relative z-10">{t("common.all")}</span>
-        <span className="km-num relative z-10 text-[11px] text-[var(--fg-muted)]">
-          {totalCount}
-        </span>
       </button>
 
-      {regionStats.map((region) => {
-        const isSelected = selectedRegion === region.code;
-        const isHoveredFromHero = hoveredRegion === region.code;
+      {groupStats.map((group) => {
+        const isSelected = selectedGroup === group.key;
+        const label = group.isUngrouped ? t("common.ungrouped") : group.name;
 
         return (
           <button
-            key={region.code}
+            key={group.key}
             type="button"
-            onMouseEnter={() => onHoverRegion(region.code)}
-            onMouseLeave={() => onHoverRegion(null)}
-            onClick={() => onSelectRegion(isSelected ? "all" : region.code)}
-            className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-2.5 text-[12px] transition-[color,transform] ${
+            onClick={() => onSelectGroup(isSelected ? "all" : group.key)}
+            className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center rounded-[10px] px-2.5 text-[12px] transition-colors ${
               isSelected
                 ? "font-semibold text-[var(--fg)]"
                 : "font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
-            } ${isHoveredFromHero ? "scale-[1.02]" : ""}`}
+            }`}
           >
             {isSelected && (
               <motion.span
-                layoutId={reducedMotion ? undefined : "koumei-region-chip"}
+                layoutId={reducedMotion ? undefined : "koumei-group-chip"}
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
                 className="absolute inset-0 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
               />
             )}
-            {!isSelected && isHoveredFromHero && (
-              <span
-                className="absolute inset-0 rounded-[10px] border border-[var(--border)] bg-[var(--track)]/75"
-              />
-            )}
-            <RegionFlag region={region.code} className="relative z-10" />
-            <span className="relative z-10">{region.code}</span>
-            <span className="km-num relative z-10 text-[11px] text-[var(--fg-muted)]">
-              {region.count}
-            </span>
+            <span className="relative z-10">{label}</span>
           </button>
         );
       })}
@@ -271,7 +252,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
   const renderRightControls = () => (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
       {/* Search Input (32px, rounded 10px) */}
-      <div className="relative min-w-[160px] flex-1 sm:w-[210px] sm:flex-none">
+      <div className="relative min-w-[150px] flex-1 sm:w-[176px] sm:flex-none 2xl:w-[210px]">
         <Search
           size={14}
           className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--fg-subtle)]"
@@ -363,8 +344,10 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
   );
 
   return (
-    <div className="km-glass space-y-2.5 px-3.5 py-3">
-      {renderRegionChips()}
+    <div
+      className={`km-glass flex flex-col justify-center space-y-2.5 px-3.5 py-3 ${className ?? ""}`}
+    >
+      {renderGroupChips()}
 
       <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         <div className="km-no-scrollbar flex items-center gap-1.5 overflow-x-auto">

@@ -89,7 +89,7 @@ const CardMetricRow: React.FC<CardMetricRowProps> = ({
         </span>
       </div>
 
-      <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full bg-[var(--track)]">
+      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--track)]">
         {unlimited ? (
           online && <div className="km-bar-unlimited h-full w-full rounded-full" />
         ) : (
@@ -388,9 +388,9 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                           <SignalStrip
                             buckets={target.buckets20}
                             p50Ms={target.p50Ms}
-                            height={4}
-                            gap={1.5}
-                            radius={999}
+                            height={6}
+                            gap={1}
+                            radius={1.5}
                             displayRangeHours={1}
                             className="w-full min-w-0"
                           />

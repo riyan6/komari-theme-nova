@@ -15,6 +15,7 @@ import { useNoiseProbe } from "@/hooks/useNoiseProbe";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useCnyRates } from "@/hooks/useExchangeRates";
 import {
+  UNGROUPED_KEY,
   isNodeExpiringSoon,
   isNodeHighLoad,
   useFleetMetrics,
@@ -54,10 +55,11 @@ const Index: React.FC = () => {
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<StatusSortKey>("default");
   const [sortDir, setSortDir] = useState<StatusSortDir>("desc");
-  const [selectedRegion, setSelectedRegion] = useLocalStorage<string>(
-    "koumeiSelectedRegion",
+  const [selectedGroup, setSelectedGroup] = useLocalStorage<string>(
+    "koumeiSelectedGroup",
     "all",
   );
+  const [selectedRegion, setSelectedRegion] = useState<string>("all");
   const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
   const [smartFilter, setSmartFilter] = useState<SmartFilterKey>("all");
   const [userViewMode, setUserViewMode] = useState<StatusViewMode | null>(
@@ -78,6 +80,16 @@ const Index: React.FC = () => {
       // ignore storage errors
     }
   }, []);
+
+  const handleSelectGroup = useCallback(
+    (group: string) => {
+      setSelectedGroup(group);
+      if (group === "all") {
+        setSelectedRegion("all");
+      }
+    },
+    [setSelectedGroup],
+  );
 
   const smartCounts = useMemo(
     () => ({
@@ -101,6 +113,11 @@ const Index: React.FC = () => {
     const q = query.trim().toLowerCase();
 
     let result = nodes.filter((node) => {
+      const groupKey = node.group.trim() || UNGROUPED_KEY;
+      if (selectedGroup !== "all" && groupKey !== selectedGroup) {
+        return false;
+      }
+
       const code = node.region.trim().toUpperCase() || "UN";
       if (selectedRegion !== "all" && code !== selectedRegion) {
         return false;
@@ -204,6 +221,7 @@ const Index: React.FC = () => {
     nodes,
     pingPreviewMap,
     query,
+    selectedGroup,
     selectedRegion,
     smartFilter,
     sortDir,
@@ -234,7 +252,10 @@ const Index: React.FC = () => {
   };
 
   const hasActiveFilter =
-    Boolean(query) || selectedRegion !== "all" || smartFilter !== "all";
+    Boolean(query) ||
+    selectedGroup !== "all" ||
+    selectedRegion !== "all" ||
+    smartFilter !== "all";
 
   return (
     <div className="w-full space-y-4">
@@ -244,29 +265,28 @@ const Index: React.FC = () => {
         hoveredRegion={hoveredRegion}
         onSelectRegion={setSelectedRegion}
         onHoverRegion={setHoveredRegion}
+        toolbar={
+          <StatusToolbar
+            groupStats={fleet.groupStats}
+            selectedGroup={selectedGroup}
+            onSelectGroup={handleSelectGroup}
+            smartFilter={smartFilter}
+            onSelectSmartFilter={setSmartFilter}
+            smartCounts={smartCounts}
+            query={query}
+            setQuery={setQuery}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSelectSortKey={handleSelectSortKey}
+            onToggleSortDir={handleToggleSortDir}
+            viewMode={viewMode}
+            setViewMode={handleViewModeChange}
+            className="flex-1"
+          />
+        }
       />
 
-      <section className="space-y-4">
-        <StatusToolbar
-          regionStats={fleet.regionStats}
-          totalCount={nodes.length}
-          selectedRegion={selectedRegion}
-          hoveredRegion={hoveredRegion}
-          onSelectRegion={setSelectedRegion}
-          onHoverRegion={setHoveredRegion}
-          smartFilter={smartFilter}
-          onSelectSmartFilter={setSmartFilter}
-          smartCounts={smartCounts}
-          query={query}
-          setQuery={setQuery}
-          sortKey={sortKey}
-          sortDir={sortDir}
-          onSelectSortKey={handleSelectSortKey}
-          onToggleSortDir={handleToggleSortDir}
-          viewMode={viewMode}
-          setViewMode={handleViewModeChange}
-        />
-
+      <section>
         {processedNodes.length === 0 ? (
           <div className="km-glass flex flex-col items-start justify-center p-8">
             <div className="text-[14px] font-medium text-[var(--fg)]">
@@ -287,10 +307,13 @@ const Index: React.FC = () => {
                     {t("status.clear_search")}
                   </button>
                 )}
-                {selectedRegion !== "all" && (
+                {(selectedGroup !== "all" || selectedRegion !== "all") && (
                   <button
                     type="button"
-                    onClick={() => setSelectedRegion("all")}
+                    onClick={() => {
+                      setSelectedGroup("all");
+                      setSelectedRegion("all");
+                    }}
                     className="h-8 cursor-pointer rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface-solid)] px-3 text-[12px] font-medium text-[var(--fg)] hover:border-[var(--accent)]"
                   >
                     {t("common.all")}

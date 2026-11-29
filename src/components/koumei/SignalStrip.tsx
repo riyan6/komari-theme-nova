@@ -110,7 +110,7 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
       : `${effectiveLossPercent.toFixed(1).replace(/\.0$/, "")}%`;
 
   const hitHeight = height <= 6 ? 16 : height;
-  const hoverScaleY = height <= 6 ? 1.75 : 1.2;
+  const hoverScaleY = height <= 6 ? 1.45 : 1.2;
 
   return (
     <div
