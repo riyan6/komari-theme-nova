@@ -14,6 +14,7 @@ import { formatValue, labelFormatter } from "../loadChart/format";
 import {
   computeAxisDomain,
   formatChartAxisTick,
+  TIME_AXIS_END_MARGIN,
   xTicksForRows,
 } from "../loadChart/chartDomain";
 import type { ChartView } from "../loadChart/series";
@@ -31,11 +32,11 @@ export interface ChartBlockProps {
   accentColor: MetricColorKey;
   view: ChartView;
   seriesVisuals: Record<string, SeriesVisualSpec>;
-  syncId?: string;
   height?: number;
   isCpu?: boolean;
   compactY?: boolean;
   displayRangeHours?: number;
+  maxTimeTicks: number;
   busy?: boolean;
   className?: string;
 }
@@ -59,16 +60,19 @@ const ChartBlock: React.FC<ChartBlockProps> = ({
   accentColor,
   view,
   seriesVisuals,
-  syncId = "koumei-perf",
-  height = 188,
+  height = 160,
   isCpu,
   compactY,
   displayRangeHours,
+  maxTimeTicks,
   busy,
   className,
 }) => {
   const uid = useId().replace(/:/g, "");
-  const xTicks = useMemo(() => xTicksForRows(view.rows), [view.rows]);
+  const xTicks = useMemo(
+    () => xTicksForRows(view.rows, maxTimeTicks),
+    [maxTimeTicks, view.rows],
+  );
   const empty = view.rows.length === 0 || view.series.length === 0;
 
   const axisConfig = useMemo(
@@ -107,10 +111,10 @@ const ChartBlock: React.FC<ChartBlockProps> = ({
   return (
     <section
       aria-busy={busy}
-      className={`km-glass flex flex-col justify-between p-5 ${className ?? ""}`}
+      className={`km-glass flex flex-col justify-between p-4 ${className ?? ""}`}
     >
       {/* Header */}
-      <div className="space-y-2.5">
+      <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <IconChip icon={icon} color={accentColor} size="sm" />
@@ -161,7 +165,7 @@ const ChartBlock: React.FC<ChartBlockProps> = ({
       </div>
 
       {/* Area Chart */}
-      <div className="relative mt-3 w-full" style={{ height }}>
+      <div className="relative mt-1.5 w-full" style={{ height }}>
         {empty ? (
           <div className="km-num flex h-full items-center justify-center text-[12px] text-[var(--fg-subtle)]">
             —
@@ -170,8 +174,7 @@ const ChartBlock: React.FC<ChartBlockProps> = ({
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={view.rows}
-              syncId={syncId}
-              margin={{ top: 8, right: 8, bottom: 0, left: 4 }}
+              margin={{ top: 8, right: TIME_AXIS_END_MARGIN, bottom: 0, left: 4 }}
             >
               <defs>
                 {view.series.map((item, idx) => {
@@ -209,7 +212,7 @@ const ChartBlock: React.FC<ChartBlockProps> = ({
                 minTickGap={18}
                 interval="preserveStartEnd"
                 tickFormatter={(val: string) => formatTime(val)}
-                tick={{ fill: "var(--fg-subtle)", fontSize: 12 }}
+                tick={{ fill: "var(--fg-subtle)", fontSize: 13 }}
               />
 
               {axisConfig.map(({ axis, domain, ticks }) => (
@@ -257,12 +260,12 @@ const ChartBlock: React.FC<ChartBlockProps> = ({
                 return (
                   <Area
                     key={item.stableKey}
-                    type="monotone"
+                    type="linear"
                     dataKey={item.dataKey}
                     name={meta?.label ?? item.label}
                     yAxisId={item.yAxisId ?? "left"}
                     stroke={color}
-                    strokeWidth={2}
+                    strokeWidth={1.6}
                     strokeDasharray={dashed ? "5 4" : undefined}
                     fill={`url(#km-area-${uid}-${idx})`}
                     fillOpacity={dashed ? 0.5 : 1}

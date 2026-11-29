@@ -152,10 +152,13 @@ export const formatChartAxisTick = (value: number, kind: MetricKind): string => 
   }
 };
 
-export const xTicksForRows = (rows: ChartView["rows"]) => {
+// Keep room for half of the longest time label at the right edge of the SVG.
+export const TIME_AXIS_END_MARGIN = 44;
+
+export const xTicksForRows = (rows: ChartView["rows"], maxTicks: number) => {
   const times = rows.map((row) => String(row.time));
   if (times.length <= 1) return times;
-  const count = Math.min(5, Math.max(3, times.length));
+  const count = Math.min(maxTicks, times.length);
   const step = (times.length - 1) / (count - 1);
   return Array.from(
     new Set(

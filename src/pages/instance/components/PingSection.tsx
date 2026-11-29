@@ -22,30 +22,36 @@ import type { MetricSeries, PingMetricStat } from "@/types/metrics";
 import {
   computeAxisDomain,
   formatChartAxisTick,
+  TIME_AXIS_END_MARGIN,
   xTicksForRows,
 } from "../loadChart/chartDomain";
 import { formatValue, labelFormatter } from "../loadChart/format";
 import type { ChartView } from "../loadChart/series";
 
 export interface PingSectionProps {
+  timeControl: React.ReactNode;
   view: ChartView;
   metricSeries: MetricSeries[];
   ewmaEnabled: boolean;
   onToggleEwma: () => void;
-  displayRangeHours?: number;
-  isRealtime?: boolean;
+  displayRangeHours: number;
+  maxTimeTicks: number;
   pingStatsMap?: ReadonlyMap<string, PingMetricStat>;
   uuid?: string;
   busy?: boolean;
 }
 
+const TARGET_COLUMNS =
+  "grid-cols-[minmax(0,1fr)_4.5rem_4rem_4.5rem] md:grid-cols-[8rem_minmax(0,1fr)_repeat(5,5.25rem)] lg:grid-cols-[9rem_minmax(0,1fr)_repeat(6,6rem)]";
+
 export const PingSection: React.FC<PingSectionProps> = ({
+  timeControl,
   view,
   metricSeries,
   ewmaEnabled,
   onToggleEwma,
   displayRangeHours,
-  isRealtime,
+  maxTimeTicks,
   pingStatsMap,
   uuid,
   busy,
@@ -127,7 +133,10 @@ export const PingSection: React.FC<PingSectionProps> = ({
     return bands.slice(0, 40);
   }, [computedTargets, rowTimeSet, visibleKeySet]);
 
-  const xTicks = useMemo(() => xTicksForRows(view.rows), [view.rows]);
+  const xTicks = useMemo(
+    () => xTicksForRows(view.rows, maxTimeTicks),
+    [maxTimeTicks, view.rows],
+  );
   const axisConfig = useMemo(
     () =>
       view.axes.map((axis) => ({
@@ -148,11 +157,9 @@ export const PingSection: React.FC<PingSectionProps> = ({
     return map;
   }, [computedTargets]);
 
-  const effectiveRangeHours =
-    displayRangeHours ?? (isRealtime ? 1 : undefined);
   const formatTime = useMemo(
-    () => labelFormatter(effectiveRangeHours),
-    [effectiveRangeHours],
+    () => labelFormatter(displayRangeHours),
+    [displayRangeHours],
   );
 
   const toggleTarget = (stableKey: string) => {
@@ -164,52 +171,32 @@ export const PingSection: React.FC<PingSectionProps> = ({
     });
   };
 
-  const selectAll = () => setHiddenKeys(new Set());
-  const deselectAll = () =>
-    setHiddenKeys(new Set(computedTargets.map((item) => item.series.stableKey)));
-
   return (
-    <section id="ping" className="space-y-4">
-      {/* 1. Compact Tool Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onToggleEwma}
-          className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[12px] border px-3 text-[12px] font-medium transition-colors ${
-            ewmaEnabled
-              ? "border-[var(--accent-soft-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
-              : "border-[var(--border)] bg-[var(--surface-glass)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
-          }`}
-        >
-          <Activity size={13} />
-          <span>{text.smoothPeaks}</span>
-        </button>
-
-        {computedTargets.length > 0 && (
-          <div className="inline-flex items-center gap-1 text-[12px]">
-            <button
-              type="button"
-              onClick={selectAll}
-              className="cursor-pointer rounded-[10px] px-2.5 py-1 font-medium text-[var(--fg-muted)] transition-colors hover:bg-[var(--track)] hover:text-[var(--fg)]"
-            >
-              {text.selectAll}
-            </button>
-            <span className="text-[var(--border-strong)]">/</span>
-            <button
-              type="button"
-              onClick={deselectAll}
-              className="cursor-pointer rounded-[10px] px-2.5 py-1 font-medium text-[var(--fg-muted)] transition-colors hover:bg-[var(--track)] hover:text-[var(--fg)]"
-            >
-              {text.deselectAll}
-            </button>
-          </div>
-        )}
+    <section id="ping">
+      <div className="mb-2 flex flex-wrap items-start gap-x-1.5 gap-y-2 sm:gap-x-3">
+        <div className="min-w-0 max-w-full grow">{timeControl}</div>
+        <div className="ml-auto flex min-h-10 items-center text-[13px]">
+          <button
+            type="button"
+            aria-pressed={ewmaEnabled}
+            onClick={onToggleEwma}
+            className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-[12px] border px-2.5 font-medium transition-colors ${
+              ewmaEnabled
+                ? "border-[var(--accent-soft-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
+                : "border-[var(--border)] bg-[var(--surface-glass)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+            }`}
+          >
+            <Activity size={13} aria-hidden="true" />
+            <span>{text.smoothPeaks}</span>
+          </button>
+        </div>
       </div>
 
       {/* Empty State */}
       {computedTargets.length === 0 ? (
         <div
-          className={`km-glass flex min-h-[200px] items-center justify-center p-6 text-[13px] text-[var(--fg-muted)] transition-opacity ${
+          aria-busy={busy}
+          className={`km-glass flex min-h-[176px] items-center justify-center p-4 text-[13px] text-[var(--fg-muted)] transition-opacity ${
             busy ? "opacity-60" : "opacity-100"
           }`}
         >
@@ -217,9 +204,8 @@ export const PingSection: React.FC<PingSectionProps> = ({
         </div>
       ) : (
         <>
-          {/* 2. Large Multi-Line Latency Chart (360px) */}
-          <div className="km-glass p-4 sm:p-5" aria-busy={busy}>
-            <div className="h-[360px] w-full">
+          <div className="km-glass p-3 sm:p-4" aria-busy={busy}>
+            <div className="h-72 w-full md:h-[320px]">
               {view.rows.length === 0 ? (
                 <div className="km-num flex h-full items-center justify-center text-[12px] text-[var(--fg-subtle)]">
                   —
@@ -228,7 +214,7 @@ export const PingSection: React.FC<PingSectionProps> = ({
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
                     data={view.rows}
-                    margin={{ top: 10, right: 12, bottom: 2, left: 4 }}
+                    margin={{ top: 10, right: TIME_AXIS_END_MARGIN, bottom: 2, left: 4 }}
                   >
                     <CartesianGrid
                       vertical={false}
@@ -246,7 +232,7 @@ export const PingSection: React.FC<PingSectionProps> = ({
                       minTickGap={18}
                       interval="preserveStartEnd"
                       tickFormatter={(val: string) => formatTime(val)}
-                      tick={{ fill: "var(--fg-subtle)", fontSize: 12 }}
+                      tick={{ fill: "var(--fg-subtle)", fontSize: 13 }}
                     />
 
                     {axisConfig.map(({ axis, domain, ticks }) => (
@@ -309,12 +295,12 @@ export const PingSection: React.FC<PingSectionProps> = ({
                       return (
                         <Line
                           key={target.series.stableKey}
-                          type="monotone"
+                          type="linear"
                           dataKey={target.series.dataKey}
                           name={target.series.label}
                           yAxisId={target.series.yAxisId ?? "left"}
                           stroke={target.color}
-                          strokeWidth={isRowHovered ? 3 : 2}
+                          strokeWidth={isRowHovered ? 2.4 : 1.6}
                           strokeOpacity={isDimmed ? 0.25 : 1}
                           connectNulls={false}
                           dot={false}
@@ -334,143 +320,149 @@ export const PingSection: React.FC<PingSectionProps> = ({
             </div>
           </div>
 
-          {/* 3. Unified Glass Target Table (48-cell Loss Distribution + Min/Avg/Max/Jitter/Loss/Latest) */}
-          <div className="km-glass rounded-[20px] p-4 sm:p-5 max-md:overflow-x-auto md:overflow-visible">
-            <div className="min-w-[440px] md:min-w-0">
-              <div className="grid grid-cols-[minmax(115px,1.1fr)_minmax(130px,2fr)_54px_58px_54px] md:grid-cols-[minmax(120px,1.1fr)_minmax(160px,2fr)_54px_54px_54px_58px_54px] lg:grid-cols-[minmax(130px,1.15fr)_minmax(180px,2.2fr)_56px_56px_56px_62px_58px_56px] items-center gap-2.5 border-b border-[var(--border)] pb-2.5 text-[12px] font-medium text-[var(--fg-muted)]">
-                <span>{text.targetHeader}</span>
-                <span className="truncate">
-                  {text.lossDistribution} ·{" "}
-                  {text.recentRangeLabel(effectiveRangeHours)}
-                </span>
-                <span className="hidden text-right md:block">
-                  {text.latencyMin}
-                </span>
-                <span className="text-right">{text.latencyAvg}</span>
-                <span className="hidden text-right md:block">
-                  {text.latencyMax}
-                </span>
-                <span className="hidden text-right lg:block">
-                  {text.latencyJitter}
-                </span>
-                <span className="text-right">{text.latencyLoss}</span>
-                <span className="text-right">{text.latencyLatest}</span>
-              </div>
+          <div className="km-glass mt-3 rounded-[20px] p-4 sm:p-5 md:mt-4">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 text-[13px] text-[var(--fg-muted)] md:hidden">
+              <span>{text.lossDistribution}</span>
+              <span>{text.recentRangeLabel(displayRangeHours)}</span>
+            </div>
+            <div
+              className={`grid ${TARGET_COLUMNS} items-center gap-x-2.5 border-b border-[var(--border)] pb-2.5 text-[13px] font-medium text-[var(--fg-muted)]`}
+            >
+              <span>{text.targetHeader}</span>
+              <span className="hidden truncate md:block">
+                {text.lossDistribution} ·{" "}
+                {text.recentRangeLabel(displayRangeHours)}
+              </span>
+              <span className="hidden text-right md:block">
+                {text.latencyMin}
+              </span>
+              <span className="text-right max-md:col-start-4 max-md:row-start-1">
+                {text.latencyAvg}
+              </span>
+              <span className="hidden text-right md:block">
+                {text.latencyMax}
+              </span>
+              <span className="hidden text-right lg:block">
+                {text.latencyJitter}
+              </span>
+              <span className="text-right max-md:col-start-3 max-md:row-start-1">
+                {text.latencyLoss}
+              </span>
+              <span className="text-right max-md:col-start-2 max-md:row-start-1">
+                {text.latencyLatest}
+              </span>
+            </div>
 
-              {computedTargets.map((target) => {
-                const isVisible = visibleKeySet.has(target.series.stableKey);
+            {computedTargets.map((target) => {
+              const isVisible = visibleKeySet.has(target.series.stableKey);
 
-                return (
-                  <div
-                    key={target.series.stableKey}
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={isVisible}
-                    onClick={() => toggleTarget(target.series.stableKey)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        toggleTarget(target.series.stableKey);
-                      }
-                    }}
-                    onMouseEnter={() => setHoveredKey(target.series.stableKey)}
-                    onMouseLeave={() =>
-                      setHoveredKey((prev) =>
-                        prev === target.series.stableKey ? null : prev,
-                      )
+              return (
+                <div
+                  key={target.series.stableKey}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isVisible}
+                  onClick={() => toggleTarget(target.series.stableKey)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggleTarget(target.series.stableKey);
                     }
-                    className={`grid h-14 cursor-pointer grid-cols-[minmax(115px,1.1fr)_minmax(130px,2fr)_54px_58px_54px] md:grid-cols-[minmax(120px,1.1fr)_minmax(160px,2fr)_54px_54px_54px_58px_54px] lg:grid-cols-[minmax(130px,1.15fr)_minmax(180px,2.2fr)_56px_56px_56px_62px_58px_56px] items-center gap-2.5 rounded-[12px] border-b border-[var(--border)] px-1.5 -mx-1.5 last:border-b-0 transition-all hover:bg-[var(--row-hover)] ${
-                      isVisible ? "opacity-100" : "opacity-40"
-                    }`}
-                  >
-                    {/* Target Checkbox + Name */}
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors"
-                        style={{
-                          borderColor: target.color,
-                          backgroundColor: isVisible
-                            ? target.color
-                            : "transparent",
-                        }}
-                      >
-                        {isVisible && (
-                          <Check
-                            size={11}
-                            strokeWidth={3}
-                            className="text-white"
-                          />
-                        )}
-                      </span>
-                      <span
-                        title={target.series.label}
-                        className="truncate text-[14px] font-semibold text-[var(--fg)]"
-                      >
-                        {target.series.label}
-                      </span>
-                    </div>
-
-                    {/* 48-cell Packet Loss Distribution Strip */}
-                    <div className="min-w-0">
-                      <SignalStrip
-                        buckets={target.buckets}
-                        mode="loss"
-                        zeroLossColor="var(--signal-zero-loss)"
-                        height={16}
-                        gap={2}
-                        radius={3}
-                        minBarWidth={5}
-                        displayRangeHours={effectiveRangeHours}
-                      />
-                    </div>
-
-                    {/* Min (>=768px) */}
-                    <span className="km-num hidden text-right text-[13px] text-[var(--fg-muted)] whitespace-nowrap md:block">
-                      {target.minMs !== null
-                        ? `${Math.round(target.minMs)} ms`
-                        : "—"}
+                  }}
+                  onMouseEnter={() => setHoveredKey(target.series.stableKey)}
+                  onMouseLeave={() =>
+                    setHoveredKey((prev) =>
+                      prev === target.series.stableKey ? null : prev,
+                    )
+                  }
+                  className={`-mx-1.5 grid ${TARGET_COLUMNS} cursor-pointer items-center gap-x-2.5 gap-y-2 rounded-[12px] border-b border-[var(--border)] px-1.5 py-2.5 last:border-b-0 transition-colors hover:bg-[var(--row-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] md:min-h-12 md:py-0`}
+                >
+                  {/* Target Checkbox + Name */}
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border transition-colors"
+                      style={{
+                        borderColor: target.color,
+                        backgroundColor: isVisible
+                          ? target.color
+                          : "transparent",
+                      }}
+                    >
+                      {isVisible && (
+                        <Check
+                          size={9}
+                          strokeWidth={3}
+                          className="text-white"
+                        />
+                      )}
                     </span>
-
-                    {/* Avg */}
-                    <span className="km-num text-right text-[13px] font-semibold text-[var(--fg)] whitespace-nowrap">
-                      {target.avgMs !== null
-                        ? `${Math.round(target.avgMs)} ms`
-                        : "—"}
-                    </span>
-
-                    {/* Max (>=768px) */}
-                    <span className="km-num hidden text-right text-[13px] text-[var(--fg-muted)] whitespace-nowrap md:block">
-                      {target.maxMs !== null
-                        ? `${Math.round(target.maxMs)} ms`
-                        : "—"}
-                    </span>
-
-                    {/* Jitter (>=1024px) */}
-                    <span className="km-num hidden text-right text-[13px] text-[var(--fg-muted)] whitespace-nowrap lg:block">
-                      {target.jitterMs !== null
-                        ? `${target.jitterMs.toFixed(1)} ms`
-                        : "—"}
-                    </span>
-
-                    {/* Loss Badge */}
-                    <div className="flex justify-end">
-                      <LossBadge
-                        lossPercent={target.lossPercent}
-                        className="w-[54px]"
-                      />
-                    </div>
-
-                    {/* Latest */}
-                    <span className="km-num text-right text-[13px] font-semibold text-[var(--fg)] whitespace-nowrap">
-                      {target.latestMs !== null
-                        ? `${Math.round(target.latestMs)} ms`
-                        : "—"}
+                    <span
+                      title={target.series.label}
+                      className={`truncate text-[14px] font-semibold ${isVisible ? "text-[var(--fg)]" : "text-[var(--fg-muted)]"}`}
+                    >
+                      {target.series.label}
                     </span>
                   </div>
-                );
-              })}
-            </div>
+
+                  <div className="min-w-0 max-md:col-span-full max-md:row-start-2">
+                    <SignalStrip
+                      buckets={target.buckets}
+                      mode="loss-line"
+                      zeroLossColor="var(--c-ok)"
+                      height={16}
+                      displayRangeHours={displayRangeHours}
+                    />
+                  </div>
+
+                  {/* Min (>=768px) */}
+                  <span className="km-num hidden text-right text-[13px] text-[var(--fg-muted)] whitespace-nowrap md:block">
+                    {target.minMs !== null
+                      ? `${Math.round(target.minMs)} ms`
+                      : "—"}
+                  </span>
+
+                  {/* Avg */}
+                  <span className="km-num text-right text-[13px] font-semibold text-[var(--fg)] whitespace-nowrap max-md:col-start-4 max-md:row-start-1">
+                    <span className="sr-only">{text.latencyAvg} </span>
+                    {target.avgMs !== null
+                      ? `${Math.round(target.avgMs)} ms`
+                      : "—"}
+                  </span>
+
+                  {/* Max (>=768px) */}
+                  <span className="km-num hidden text-right text-[13px] text-[var(--fg-muted)] whitespace-nowrap md:block">
+                    {target.maxMs !== null
+                      ? `${Math.round(target.maxMs)} ms`
+                      : "—"}
+                  </span>
+
+                  {/* Jitter (>=1024px) */}
+                  <span className="km-num hidden text-right text-[13px] text-[var(--fg-muted)] whitespace-nowrap lg:block">
+                    {target.jitterMs !== null
+                      ? `${target.jitterMs.toFixed(1)} ms`
+                      : "—"}
+                  </span>
+
+                  {/* Loss Badge */}
+                  <div className="flex justify-end max-md:col-start-3 max-md:row-start-1">
+                    <span className="sr-only">{text.latencyLoss} </span>
+                    <LossBadge
+                      lossPercent={target.lossPercent}
+                      className="text-[13px]"
+                    />
+                  </div>
+
+                  {/* Latest */}
+                  <span className="km-num text-right text-[13px] font-semibold text-[var(--fg)] whitespace-nowrap max-md:col-start-2 max-md:row-start-1">
+                    <span className="sr-only">{text.latencyLatest} </span>
+                    {target.latestMs !== null
+                      ? `${Math.round(target.latestMs)} ms`
+                      : "—"}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </>
       )}

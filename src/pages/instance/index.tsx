@@ -10,8 +10,7 @@ import type { Record as LiveRecord } from "@/types/LiveData";
 import type { QueryMetricsResponse } from "@/types/metrics";
 import { liveDataToRecords } from "@/utils/RecordHelper";
 import LoadChart from "./LoadChart";
-import { InstanceHeroCard } from "./components/InstanceHeroCard";
-import { InstanceSidebar } from "./components/InstanceSidebar";
+import { InstanceDetails } from "./components/InstanceDetails";
 import { InstanceTopBar } from "./components/InstanceTopBar";
 
 const RECENT_POINT_LIMIT = 150;
@@ -41,12 +40,11 @@ export default function InstancePage() {
     () => nodes.find((item) => item.uuid === uuid),
     [nodes, uuid],
   );
-  const recent = recentState.list;
   const recentLoading = Boolean(uuid) && recentState.uuid !== uuid;
 
   const chartRecords = useMemo(
-    () => liveDataToRecords(uuid ?? "", recent),
-    [uuid, recent],
+    () => liveDataToRecords(uuid ?? "", recentState.uuid === uuid ? recentState.list : []),
+    [recentState, uuid],
   );
 
   const handleChartRealtimeChange = useCallback((active: boolean) => {
@@ -177,22 +175,13 @@ export default function InstancePage() {
     <div className="km-page-instance space-y-5">
       <InstanceTopBar nodes={nodes} currentUuid={node.uuid} />
 
-      <InstanceHeroCard node={node} />
+      <InstanceDetails node={node} cnyRates={cnyRates} peak24h={peak24h} />
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
-        <div className="min-w-0 xl:col-span-8">
-          <LoadChart
-            data={chartRecords}
-            realtimeLoading={recentLoading}
-            onRealtimeActiveChange={handleChartRealtimeChange}
-          />
-        </div>
-
-        <InstanceSidebar
-          node={node}
-          cnyRates={cnyRates}
-          peak24h={peak24h}
-          className="min-w-0 xl:col-span-4"
+      <div className="min-w-0">
+        <LoadChart
+          data={chartRecords}
+          realtimeLoading={recentLoading}
+          onRealtimeActiveChange={handleChartRealtimeChange}
         />
       </div>
     </div>

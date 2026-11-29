@@ -15,7 +15,9 @@ import {
 } from "@/utils/metricSeries";
 import { hasRealtimeSource } from "./catalog";
 import { HISTORY_MAX_POINTS } from "./constants";
-import type { Aggregation, DashboardChart, MetricRangeParams } from "./types";
+import type { Aggregation, DashboardChart } from "./types";
+
+const EMPTY_SERIES: MetricSeries[] = [];
 
 /**
  * 历史指标查询（public:queryMetrics）与延迟统计（public:getPingMetricStats）。
@@ -25,23 +27,22 @@ export function useMetricQueries({
   uuid,
   charts,
   isRealtime,
-  metricRangeParams,
+  hours,
   aggregation,
 }: {
   uuid: string | undefined;
   charts: DashboardChart[];
   isRealtime: boolean;
-  metricRangeParams: MetricRangeParams;
+  hours: number;
   aggregation: Aggregation;
 }) {
   const { call } = useRPC2Call();
-  const [pingStats, setPingStats] = useState<PingMetricStat[]>([]);
+  const [pingStats, setPingStats] = useState<{
+    requestKey: string;
+    stats: PingMetricStat[];
+  } | null>(null);
   const [metricSeries, setMetricSeries] = useState<MetricSeries[]>([]);
-  /*
-    加载态由「当前请求」与「已到达的请求」比对派生，而不是在 effect 里 setLoading(true)：
-    切换服务器/时间范围的第一帧就已处于加载态，不会先渲染一帧旧状态的空图。
-    旧数据在新数据到达前保留，由卡片的骨架态淡出（见 Skeletonize）。
-  */
+  // 切换节点或时间范围时，只展示匹配当前请求的数据。
   const [loadedMetricRequest, setLoadedMetricRequest] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const metricKeys = useMemo(() => {
@@ -57,7 +58,7 @@ export function useMetricQueries({
     return Array.from(new Set(keys)).sort();
   }, [charts, isRealtime]);
 
-  const metricRequestKey = JSON.stringify([uuid, metricKeys, metricRangeParams, aggregation]);
+  const metricRequestKey = JSON.stringify([uuid, metricKeys, hours, aggregation]);
   const metricsLoading =
     !!uuid && metricKeys.length > 0 && loadedMetricRequest !== metricRequestKey;
 
@@ -71,12 +72,12 @@ export function useMetricQueries({
     let active = true;
     setError(null);
 
-    call<any, QueryMetricsResponse>(
+    call<Record<string, unknown>, QueryMetricsResponse>(
       "public:queryMetrics",
       {
         metric_keys: metricKeys,
         entity_id: uuid,
-        ...metricRangeParams,
+        hours,
         max_points: HISTORY_MAX_POINTS,
         aggregation,
         fill_empty: true,
@@ -90,6 +91,7 @@ export function useMetricQueries({
       })
       .catch((err) => {
         if (!active) return;
+        setMetricSeries([]);
         setError(err?.message || "Error");
         setLoadedMetricRequest(metricRequestKey);
       });
@@ -100,34 +102,37 @@ export function useMetricQueries({
   }, [
     aggregation,
     call,
+    hours,
     metricKeys,
-    metricRangeParams,
     metricRequestKey,
     uuid,
   ]);
 
   useEffect(() => {
     if (!uuid || !metricKeys.some(isPingMetric)) {
-      setPingStats([]);
+      setPingStats(null);
       return;
     }
 
     let active = true;
-    call<any, PingMetricStatsResponse>(
+    call<Record<string, unknown>, PingMetricStatsResponse>(
       "public:getPingMetricStats",
       {
         entity_id: uuid,
-        ...metricRangeParams,
+        hours,
         max_points: HISTORY_MAX_POINTS,
       },
       { timeout: 30000 },
     )
       .then((result) => {
         if (!active) return;
-        setPingStats(Array.isArray(result?.stats) ? result.stats : []);
+        setPingStats({
+          requestKey: metricRequestKey,
+          stats: Array.isArray(result?.stats) ? result.stats : [],
+        });
       })
       .catch(() => {
-        if (active) setPingStats([]);
+        if (active) setPingStats(null);
       });
 
     return () => {
@@ -135,12 +140,24 @@ export function useMetricQueries({
     };
   }, [
     call,
+    hours,
     metricKeys,
-    metricRangeParams,
+    metricRequestKey,
     uuid,
   ]);
 
-  const pingStatsMap = useMemo(() => toPingMetricStatMap(pingStats), [pingStats]);
+  const pingStatsMap = useMemo(
+    () => toPingMetricStatMap(
+      pingStats?.requestKey === metricRequestKey ? pingStats.stats : [],
+    ),
+    [metricRequestKey, pingStats],
+  );
 
-  return { metricSeries, metricKeys, metricsLoading, error, pingStatsMap };
+  return {
+    metricSeries: loadedMetricRequest === metricRequestKey ? metricSeries : EMPTY_SERIES,
+    metricKeys,
+    metricsLoading,
+    error,
+    pingStatsMap,
+  };
 }

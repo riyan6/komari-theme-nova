@@ -92,12 +92,3 @@ export type TimeView = {
   label: string;
   hours?: number;
 };
-
-export type CustomTimeRange = {
-  start: string;
-  end: string;
-};
-
-export type MetricRangeParams =
-  | { hours: number }
-  | { start: string; end: string };

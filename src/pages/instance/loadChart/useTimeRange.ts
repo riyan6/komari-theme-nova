@@ -1,105 +1,37 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { CUSTOM_RANGE_DEFAULT_DAYS } from "./constants";
-import { buildRecentRange, buildTimeViews, toQueryRange } from "./timeRange";
-import type { CustomTimeRange, MetricRangeParams } from "./types";
+import { buildTimeViews, type TimeRangeMode } from "./timeRange";
 
-const DEFAULT_TIME_RANGE_STORAGE_KEY = "komari-instance-time-range";
-
-/** 时间范围：预设视图与本地持久化 */
+/** 性能和延迟各自保存预设时间范围。 */
 export function useTimeRange(
-  maxMetricRetentionDays: number,
+  mode: TimeRangeMode,
   onRealtimeActiveChange?: (active: boolean) => void,
-  storageKey = DEFAULT_TIME_RANGE_STORAGE_KEY,
 ) {
   const { t } = useTranslation();
-  const timeViews = useMemo(
-    () => buildTimeViews(t, maxMetricRetentionDays),
-    [t, maxMetricRetentionDays],
-  );
+  const timeViews = useMemo(() => buildTimeViews(t, mode), [mode, t]);
+  const defaultView = timeViews[0];
   const [viewKey, setViewKey] = useLocalStorage<string>(
-    storageKey,
-    "real-time",
+    `komari-instance-${mode}-time-range`,
+    defaultView.key,
   );
-  const selectedView = timeViews.find((view) => view.key === viewKey) ?? timeViews[0];
+  const selectedView = timeViews.find((view) => view.key === viewKey) ?? defaultView;
   const isRealtime = selectedView.key === "real-time";
-  const isCustomRange = selectedView.key === "custom";
-  const [customDraftRange, setCustomDraftRange] = useState<CustomTimeRange>(() =>
-    buildRecentRange(CUSTOM_RANGE_DEFAULT_DAYS),
-  );
-  const [customQueryRange, setCustomQueryRange] = useState<CustomTimeRange>(() =>
-    buildRecentRange(CUSTOM_RANGE_DEFAULT_DAYS),
-  );
-  const [customQueryRevision, setCustomQueryRevision] = useState(0);
-  const [customRangeError, setCustomRangeError] = useState<string | null>(null);
 
   useEffect(() => {
     onRealtimeActiveChange?.(isRealtime);
   }, [isRealtime, onRealtimeActiveChange]);
 
   useEffect(() => {
-    if (!timeViews.some((view) => view.key === viewKey)) {
-      setViewKey(timeViews[0]?.key ?? "real-time");
-    }
-  }, [setViewKey, timeViews, viewKey]);
-
-  const customQuery = useMemo(
-    () => toQueryRange(customQueryRange),
-    [customQueryRange],
-  );
-  const queryHours = isRealtime ? 1 : selectedView.hours;
-  const queryRange = isCustomRange ? customQuery : null;
-  const queryStart = queryRange?.start;
-  const queryEnd = queryRange?.end;
-  const queryRangeSignature =
-    queryStart && queryEnd
-      ? `${queryStart}|${queryEnd}|${customQueryRevision}`
-      : "";
-  const displayRangeHours =
-    queryStart && queryEnd
-      ? (new Date(queryEnd).getTime() - new Date(queryStart).getTime()) / 3_600_000
-      : selectedView.hours;
-  const metricRangeParams = useMemo<MetricRangeParams>(
-    () =>
-      queryRangeSignature
-        ? { start: queryStart!, end: queryEnd! }
-        : { hours: queryHours ?? 1 },
-    [queryEnd, queryHours, queryRangeSignature, queryStart],
-  );
-
-  const selectRecentRange = (days: number) => {
-    setCustomDraftRange(buildRecentRange(days));
-    setCustomRangeError(null);
-  };
-
-  const applyCustomRange = () => {
-    if (!toQueryRange(customDraftRange)) {
-      setCustomRangeError(t("chart.invalidTimeRange"));
-      return;
-    }
-    setCustomQueryRange(customDraftRange);
-    setCustomQueryRevision((current) => current + 1);
-    setCustomRangeError(null);
-  };
-
-  const updateCustomDraft = (patch: Partial<CustomTimeRange>) => {
-    setCustomDraftRange((current) => ({ ...current, ...patch }));
-    setCustomRangeError(null);
-  };
+    if (viewKey !== selectedView.key) setViewKey(selectedView.key);
+  }, [selectedView.key, setViewKey, viewKey]);
 
   return {
     timeViews,
     selectedView,
     setViewKey,
     isRealtime,
-    isCustomRange,
-    customDraftRange,
-    customRangeError,
-    updateCustomDraft,
-    selectRecentRange,
-    applyCustomRange,
-    displayRangeHours,
-    metricRangeParams,
+    displayRangeHours: selectedView.hours,
+    queryHours: selectedView.hours ?? 1,
   };
 }

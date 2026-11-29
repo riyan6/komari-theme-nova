@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Activity,
@@ -8,6 +8,8 @@ import {
   Box,
   Calendar,
   Check,
+  ChevronDown,
+  Clock,
   Copy,
   Cpu,
   Globe,
@@ -16,7 +18,6 @@ import {
   MemoryStick,
   Network,
   Server,
-  Shield,
   Terminal,
   Wallet,
 } from "lucide-react";
@@ -37,36 +38,75 @@ import {
   formatCompactSpeed,
   parseValidExpiryDate,
 } from "@/utils/statusFormat";
-import { formatBytes } from "@/utils/unitHelper";
+import { formatBytes, formatUptime } from "@/utils/unitHelper";
 
-export interface InstanceSidebarProps {
+interface InstanceDetailsProps {
   node: ProbeNode;
   cnyRates: Record<string, number>;
   peak24h: { down: number | null; up: number | null };
-  className?: string;
 }
 
-const SidebarRow: React.FC<{
+const DetailCard: React.FC<{
+  title: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ title, icon, children }) => {
+  const contentId = useId();
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <section className="km-glass min-w-0 px-3 md:p-4">
+      <h2 className="text-[16px] font-semibold text-[var(--fg)]">
+        <span className="mb-2 hidden items-center gap-2.5 md:flex">
+          {icon}
+          {title}
+        </span>
+        <button
+          type="button"
+          aria-controls={contentId}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((open) => !open)}
+          className="flex min-h-12 w-full cursor-pointer items-center gap-2.5 text-left md:hidden"
+        >
+          {icon}
+          <span className="flex-1">{title}</span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className={cn(
+              "shrink-0 text-[var(--fg-muted)] motion-safe:transition-transform",
+              expanded && "rotate-180",
+            )}
+          />
+        </button>
+      </h2>
+      <div id={contentId} className={expanded ? "pb-3 md:pb-0" : "hidden md:block"}>
+        {children}
+      </div>
+    </section>
+  );
+};
+
+const DetailRow: React.FC<{
   icon: React.ReactNode;
   label: string;
   value: React.ReactNode;
 }> = ({ icon, label, value }) => (
-  <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] py-2.5 last:border-b-0">
-    <span className="inline-flex min-w-0 items-center gap-2 text-[12px] text-[var(--fg-muted)]">
-      <span className="shrink-0 text-[var(--fg-subtle)]">{icon}</span>
-      <span className="truncate">{label}</span>
-    </span>
-    <span className="min-w-0 text-right text-[14px] font-medium text-[var(--fg)]">
+  <div className="flex items-start justify-between gap-2 border-b border-[var(--border)] py-1.5 last:border-b-0">
+    <dt className="inline-flex max-w-[52%] shrink-0 items-center gap-1.5 text-[13px] text-[var(--fg-muted)]">
+      <span aria-hidden="true" className="shrink-0 text-[var(--fg-subtle)]">{icon}</span>
+      <span className="min-w-0">{label}</span>
+    </dt>
+    <dd className="m-0 min-w-0 text-right text-[13px] font-medium text-[var(--fg)] [overflow-wrap:anywhere]">
       {value}
-    </span>
+    </dd>
   </div>
 );
 
-export const InstanceSidebar: React.FC<InstanceSidebarProps> = ({
+export const InstanceDetails: React.FC<InstanceDetailsProps> = ({
   node,
   cnyRates,
   peak24h,
-  className,
 }) => {
   const { t } = useTranslation();
   const text = useKoumeiText();
@@ -148,40 +188,108 @@ export const InstanceSidebar: React.FC<InstanceSidebarProps> = ({
   const hasIpv6 = Boolean(node.rawNode?.ipv6);
 
   return (
-    <aside
+    <section
       id="details"
-      className={cn(
-        "scroll-mt-24 grid grid-cols-1 gap-4 rounded-[20px] md:grid-cols-2 xl:sticky xl:top-[88px] xl:grid-cols-1 xl:max-h-[calc(100vh-104px)] xl:overflow-y-auto km-no-scrollbar",
-        className,
-      )}
+      aria-label={text.detailsSection}
+      className="grid min-w-0 grid-cols-1 gap-2 scroll-mt-24 md:grid-cols-2 md:gap-4 lg:grid-cols-4"
     >
-      {/* 1. Billing Card */}
-      <div className="km-glass p-5">
-        <div className="mb-3 flex items-center gap-2.5">
-          <IconChip icon={<Wallet size={16} />} color="price" size="sm" />
-          <h3 className="text-[16px] font-semibold text-[var(--fg)]">
-            {text.billing}
-          </h3>
+      <DetailCard
+        title={text.traffic}
+        icon={<IconChip icon={<ArrowUpDown size={16} />} color="traffic" size="sm" />}
+      >
+        <div className="space-y-1.5 border-b border-[var(--border)] pb-2">
+          <div className="km-num text-[16px] font-semibold text-[var(--fg)]">
+            {trafficLimited
+              ? `${formatCompactBytes(node.trafficUsed)} / ${formatCompactBytes(node.trafficLimit)}`
+              : `${formatCompactBytes(node.total)} / ∞`}
+          </div>
+          {trafficLimited ? (
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--track)]">
+              <div
+                className="h-full rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-200"
+                style={{
+                  width: `${trafficPct}%`,
+                  background: `linear-gradient(90deg, ${METRIC_CSS_VARS[trafficColor].main}, ${METRIC_CSS_VARS[trafficColor].strong})`,
+                }}
+              />
+            </div>
+          ) : (
+            <div className="km-bar-unlimited h-2 rounded-full" />
+          )}
         </div>
 
-        <div className="mb-3 flex items-center justify-between gap-4 border-b border-[var(--border)] pb-3.5">
+        <dl>
+          <DetailRow
+            icon={<ArrowDown size={14} />}
+            label={`${text.cumulative} ↓`}
+            value={
+              <span className="km-num text-[var(--c-down-600)]">
+                {formatBytes(node.totalDown)}
+              </span>
+            }
+          />
+          <DetailRow
+            icon={<ArrowUp size={14} />}
+            label={`${text.cumulative} ↑`}
+            value={
+              <span className="km-num text-[var(--c-up-600)]">
+                {formatBytes(node.totalUp)}
+              </span>
+            }
+          />
+          <DetailRow
+            icon={<ArrowDown size={14} />}
+            label={`${text.peak24h} ↓`}
+            value={
+              <span className="km-num text-[var(--c-down-600)]">
+                {peak24h.down !== null
+                  ? formatCompactSpeed(peak24h.down)
+                  : node.online
+                    ? formatCompactSpeed(node.downBytes)
+                    : "—"}
+              </span>
+            }
+          />
+          <DetailRow
+            icon={<ArrowUp size={14} />}
+            label={`${text.peak24h} ↑`}
+            value={
+              <span className="km-num text-[var(--c-up-600)]">
+                {peak24h.up !== null
+                  ? formatCompactSpeed(peak24h.up)
+                  : node.online
+                    ? formatCompactSpeed(node.upBytes)
+                    : "—"}
+              </span>
+            }
+          />
+        </dl>
+      </DetailCard>
+
+      <DetailCard
+        title={text.billing}
+        icon={<IconChip icon={<Wallet size={16} />} color="price" size="sm" />}
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
           <div className="min-w-0">
-            <div className="text-[12px] text-[var(--fg-muted)]">
-              {text.nodePrice}
+            <div className="text-[13px] text-[var(--fg-muted)]">
+              {expiryDate ? text.expiresOn : text.remainingTime}
             </div>
-            <div className="km-display-num mt-0.5 truncate text-[24px] leading-tight text-[var(--fg)]">
-              {billing.priceText ?? "—"}
+            <div className="km-num mt-0.5 text-[16px] leading-tight text-[var(--fg)]">
+              {expiryDate
+                ? expiryDate.toISOString().slice(0, 10)
+                : billing.remainText ?? "—"}
             </div>
           </div>
 
           <RingGauge
             value={cycleRatioPct}
-            size={64}
+            size={52}
             stroke={5.5}
             color={cycleColor}
             disableThresholds
             center={
-              <span className="km-num text-[12px] font-bold text-[var(--fg)]">
+              <span className="km-num text-[13px] font-bold text-[var(--fg)]">
                 {node.daysLeft !== null
                   ? node.daysLeft <= 0
                     ? "0d"
@@ -196,9 +304,14 @@ export const InstanceSidebar: React.FC<InstanceSidebarProps> = ({
           />
         </div>
 
-        <div>
-          <SidebarRow
+        <dl>
+          <DetailRow
             icon={<Wallet size={14} />}
+            label={text.nodePrice}
+            value={<span className="km-num">{billing.priceText ?? "—"}</span>}
+          />
+          <DetailRow
+            icon={<Calendar size={14} />}
             label={text.monthlyAvg}
             value={
               <span className="km-num">
@@ -206,7 +319,7 @@ export const InstanceSidebar: React.FC<InstanceSidebarProps> = ({
               </span>
             }
           />
-          <SidebarRow
+          <DetailRow
             icon={<Activity size={14} />}
             label={text.remainingValue}
             value={
@@ -217,127 +330,26 @@ export const InstanceSidebar: React.FC<InstanceSidebarProps> = ({
               </span>
             }
           />
-          <SidebarRow
-            icon={<Calendar size={14} />}
-            label={text.remainingTime}
-            value={
-              <span className="km-num">
-                {expiryDate
-                  ? expiryDate.toISOString().slice(0, 10)
-                  : billing.remainText ?? "—"}
-              </span>
-            }
-          />
-        </div>
-      </div>
+        </dl>
+      </DetailCard>
 
-      {/* 2. Traffic Card */}
-      <div className="km-glass p-5">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <IconChip icon={<ArrowUpDown size={16} />} color="traffic" size="sm" />
-            <h3 className="text-[16px] font-semibold text-[var(--fg)]">
-              {text.traffic}
-            </h3>
-          </div>
-          <span className="km-num text-[12px] text-[var(--fg)]">
-            {trafficLimited
-              ? `${formatCompactBytes(node.trafficUsed)} / ${formatCompactBytes(node.trafficLimit)}`
-              : `${formatCompactBytes(node.total)} / ∞`}
-          </span>
-        </div>
-
-        <div className="mb-3 border-b border-[var(--border)] pb-3.5">
-          {trafficLimited ? (
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--track)]">
-              <div
-                className="h-full rounded-full transition-all duration-500 ease-out"
-                style={{
-                  width: `${trafficPct}%`,
-                  background: `linear-gradient(90deg, ${METRIC_CSS_VARS[trafficColor].main}, ${METRIC_CSS_VARS[trafficColor].strong})`,
-                }}
-              />
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <div className="km-bar-unlimited h-2 flex-1 rounded-full" />
-              <span className="km-num text-[12px] text-[var(--c-traffic-600)]">
-                ∞
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div>
-          <SidebarRow
-            icon={<ArrowDown size={14} />}
-            label={`${text.cumulative} ↓`}
-            value={
-              <span className="km-num text-[var(--c-down-600)]">
-                {formatBytes(node.totalDown)}
-              </span>
-            }
-          />
-          <SidebarRow
-            icon={<ArrowUp size={14} />}
-            label={`${text.cumulative} ↑`}
-            value={
-              <span className="km-num text-[var(--c-up-600)]">
-                {formatBytes(node.totalUp)}
-              </span>
-            }
-          />
-          <SidebarRow
-            icon={<ArrowDown size={14} />}
-            label={`${text.peak24h} ↓`}
-            value={
-              <span className="km-num text-[var(--c-down-600)]">
-                {peak24h.down !== null
-                  ? formatCompactSpeed(peak24h.down)
-                  : node.online
-                    ? formatCompactSpeed(node.downBytes)
-                    : "—"}
-              </span>
-            }
-          />
-          <SidebarRow
-            icon={<ArrowUp size={14} />}
-            label={`${text.peak24h} ↑`}
-            value={
-              <span className="km-num text-[var(--c-up-600)]">
-                {peak24h.up !== null
-                  ? formatCompactSpeed(peak24h.up)
-                  : node.online
-                    ? formatCompactSpeed(node.upBytes)
-                    : "—"}
-              </span>
-            }
-          />
-        </div>
-      </div>
-
-      {/* 3. Hardware Card */}
-      <div className="km-glass p-5">
-        <div className="mb-3 flex items-center gap-2.5">
-          <IconChip icon={<Cpu size={16} />} color="cpu" size="sm" />
-          <h3 className="text-[16px] font-semibold text-[var(--fg)]">
-            {text.hardware}
-          </h3>
-        </div>
-
-        <div>
-          <SidebarRow
+      <DetailCard
+        title={text.hardware}
+        icon={<IconChip icon={<Cpu size={16} />} color="cpu" size="sm" />}
+      >
+        <dl>
+          <DetailRow
             icon={<IconChip icon={<Cpu size={13} />} color="cpu" size="sm" />}
             label={t("admin.nodeDetail.cpu")}
             value={
-              <span className="block max-w-[190px] truncate text-[13px]" title={node.cpuModel}>
+              <span>
                 {node.cpuModel ? `${node.cpuModel} · ${node.cores}C` : `${node.cores}C`}
               </span>
             }
           />
 
           {rawScore !== null && Number.isFinite(rawScore) && (
-            <SidebarRow
+            <DetailRow
               icon={<Activity size={14} />}
               label={text.cpuScore}
               value={
@@ -354,7 +366,7 @@ export const InstanceSidebar: React.FC<InstanceSidebarProps> = ({
             />
           )}
 
-          <SidebarRow
+          <DetailRow
             icon={<IconChip icon={<MemoryStick size={13} />} color="mem" size="sm" />}
             label={t("nodeCard.ram")}
             value={
@@ -364,7 +376,7 @@ export const InstanceSidebar: React.FC<InstanceSidebarProps> = ({
               </span>
             }
           />
-          <SidebarRow
+          <DetailRow
             icon={<IconChip icon={<Layers size={13} />} color="swap" size="sm" />}
             label={t("nodeCard.swap")}
             value={
@@ -375,7 +387,7 @@ export const InstanceSidebar: React.FC<InstanceSidebarProps> = ({
               </span>
             }
           />
-          <SidebarRow
+          <DetailRow
             icon={<IconChip icon={<HardDrive size={13} />} color="disk" size="sm" />}
             label={t("nodeCard.disk")}
             value={
@@ -385,118 +397,69 @@ export const InstanceSidebar: React.FC<InstanceSidebarProps> = ({
               </span>
             }
           />
-        </div>
-      </div>
+        </dl>
+      </DetailCard>
 
-      {/* 4. System & Network Card */}
-      <div className="km-glass p-5">
-        <div className="mb-3 flex items-center gap-2.5">
-          <IconChip icon={<Server size={16} />} color="load" size="sm" />
-          <h3 className="text-[16px] font-semibold text-[var(--fg)]">
-            {text.systemNetwork}
-          </h3>
-        </div>
-
-        <div>
-          <SidebarRow
+      <DetailCard
+        title={text.systemNetwork}
+        icon={<IconChip icon={<Server size={16} />} color="load" size="sm" />}
+      >
+        <dl>
+          <DetailRow
             icon={<OsIcon os={node.os} size={14} />}
             label={t("nodeCard.os")}
-            value={
-              <span className="block max-w-[180px] truncate text-[13px]" title={node.os}>
-                {node.os || "—"}
-              </span>
-            }
+            value={node.os || "—"}
           />
-          <SidebarRow
+          <DetailRow
             icon={<Terminal size={14} />}
             label={text.kernel}
-            value={
-              <span className="km-mono block max-w-[180px] truncate text-[12px]">
-                {node.kernel || "—"}
-              </span>
-            }
+            value={<span className="km-num">{node.kernel || "—"}</span>}
           />
-          <SidebarRow
+          <DetailRow
             icon={<Box size={14} />}
             label={text.virtualization}
-            value={
-              <span className="text-[13px]">
-                {[node.rawNode?.virtualization, node.arch]
-                  .filter(Boolean)
-                  .join(" · ") || "—"}
-              </span>
-            }
+            value={[node.rawNode?.virtualization, node.arch].filter(Boolean).join(" · ") || "—"}
           />
-          <SidebarRow
-            icon={<Shield size={14} />}
-            label={text.vendor}
-            value={
-              <span className="text-[13px]">
-                {node.group || node.provider || "—"}
-              </span>
-            }
+          <DetailRow
+            icon={<Clock size={14} />}
+            label={t("nodeCard.uptime")}
+            value={<span className="km-num">{node.online ? formatUptime(node.uptime, t) : "—"}</span>}
           />
-          <SidebarRow
-            icon={<Globe size={14} />}
-            label={text.ipAddress}
-            value={
-              <div className="inline-flex items-center gap-1.5">
-                {node.ip ? (
-                  <button
-                    type="button"
-                    onClick={handleCopyIp}
-                    className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-[var(--fg)] hover:text-[var(--accent-text)]"
-                    title={t("common.copy")}
-                  >
-                    <span className="km-mono">{node.ip}</span>
-                    {copiedIp ? (
-                      <Check size={12} className="text-[var(--c-ok-600)]" />
-                    ) : (
-                      <Copy size={12} className="text-[var(--fg-subtle)]" />
-                    )}
-                  </button>
-                ) : (
-                  <span className="text-[13px]">—</span>
-                )}
-              </div>
-            }
-          />
-
           {(hasIpv4 || hasIpv6) && (
-            <SidebarRow
+            <DetailRow
               icon={<Network size={14} />}
               label={text.ipStack}
               value={
-                <div className="inline-flex items-center gap-1">
+                <div className="inline-flex flex-wrap justify-end gap-1">
                   {hasIpv4 && <Chip color="down">IPv4</Chip>}
                   {hasIpv6 && <Chip color="mem">IPv6</Chip>}
                 </div>
               }
             />
           )}
-
-          <SidebarRow
-            icon={<Activity size={14} />}
-            label={text.connections}
+          <DetailRow
+            icon={<Globe size={14} />}
+            label={text.ipAddress}
             value={
-              <span className="km-num text-[13px]">
-                {node.online
-                  ? `TCP ${node.tcpConns} · UDP ${node.udpConns}`
-                  : "—"}
-              </span>
+              node.ip ? (
+                <button
+                  type="button"
+                  onClick={handleCopyIp}
+                  className="inline-flex min-w-0 max-w-full cursor-pointer items-center justify-end gap-1.5 text-right text-[13px] text-[var(--fg)] hover:text-[var(--accent-text)]"
+                  title={t("common.copy")}
+                >
+                  <span className="km-num min-w-0">{node.ip}</span>
+                  {copiedIp ? (
+                    <Check size={12} className="shrink-0 text-[var(--c-ok-600)]" />
+                  ) : (
+                    <Copy size={12} className="shrink-0 text-[var(--fg-subtle)]" />
+                  )}
+                </button>
+              ) : "—"
             }
           />
-          <SidebarRow
-            icon={<Cpu size={14} />}
-            label={text.processes}
-            value={
-              <span className="km-num text-[13px]">
-                {node.online ? node.processCount : "—"}
-              </span>
-            }
-          />
-        </div>
-      </div>
-    </aside>
+        </dl>
+      </DetailCard>
+    </section>
   );
 };

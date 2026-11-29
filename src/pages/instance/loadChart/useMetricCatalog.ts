@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { usePublicInfo } from "@/contexts/PublicInfoContext";
 import { useRPC2Call } from "@/contexts/RPC2Context";
 import type { PublicPingTask } from "@/types/metrics";
 import { toPingTaskMap } from "@/utils/metricSeries";
@@ -9,19 +8,7 @@ import type { MetricCatalogItem, MetricDefinition } from "./types";
 /** 指标定义（public:listMetricDefinitions）与公开延迟任务（public:getPublicPingTasks） */
 export function useMetricCatalog() {
   const { call } = useRPC2Call();
-  const { publicInfo } = usePublicInfo();
   const [definitions, setDefinitions] = useState<MetricDefinition[]>([]);
-  const [definitionsLoaded, setDefinitionsLoaded] = useState(false);
-  const maxMetricRetentionDays = useMemo(() => {
-    if (!definitionsLoaded) return 0;
-    const retentionDays = definitions
-      .map((definition) => Number(definition.retention_days))
-      .filter((days) => Number.isFinite(days) && days > 0);
-    if (retentionDays.length > 0) return Math.max(...retentionDays);
-
-    const fallback = Number(publicInfo?.metric_retention_days);
-    return Number.isFinite(fallback) && fallback > 0 ? fallback : 0;
-  }, [definitions, definitionsLoaded, publicInfo?.metric_retention_days]);
   const [pingTasks, setPingTasks] = useState<PublicPingTask[]>([]);
   const [pingTasksLoaded, setPingTasksLoaded] = useState(false);
 
@@ -31,13 +18,11 @@ export function useMetricCatalog() {
       .then((items) => {
         if (active) {
           setDefinitions(Array.isArray(items) ? items : []);
-          setDefinitionsLoaded(true);
         }
       })
       .catch(() => {
         if (active) {
           setDefinitions([]);
-          setDefinitionsLoaded(true);
         }
       });
     return () => {
@@ -88,7 +73,6 @@ export function useMetricCatalog() {
   }, [definitions]);
 
   return {
-    maxMetricRetentionDays,
     definitionMap,
     pingTasks,
     pingTasksLoaded,

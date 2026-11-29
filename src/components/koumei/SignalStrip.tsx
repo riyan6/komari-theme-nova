@@ -20,7 +20,7 @@ export interface SignalBucket {
 export interface SignalStripProps {
   buckets: SignalBucket[];
   p50Ms?: number | null;
-  mode?: "latency" | "loss";
+  mode?: "latency" | "loss" | "loss-line";
   zeroLossColor?: string;
   minBarWidth?: number;
   height?: number;
@@ -45,6 +45,14 @@ function computeVisibleCount(
 }
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
+
+function getBucketLossPercent(bucket: SignalBucket): number {
+  if (!bucket.hasData) return 0;
+  if (bucket.lossPercent !== null && Number.isFinite(bucket.lossPercent)) {
+    return Math.max(0, bucket.lossPercent);
+  }
+  return bucket.avgMs === null ? 100 : 0;
+}
 
 function formatBucketStamp(ms: number, displayRangeHours?: number): string {
   const date = new Date(ms);
@@ -73,8 +81,10 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(buckets.length);
+  const lossLine = mode === "loss-line";
 
   const effectiveMinBarWidth =
+    !lossLine &&
     typeof minBarWidth === "number" &&
     Number.isFinite(minBarWidth) &&
     minBarWidth > 0
@@ -160,15 +170,7 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
       ? activeBucket.avgMs / effectiveP50
       : null;
 
-  const effectiveLossPercent =
-    activeBucket && activeBucket.hasData
-      ? activeBucket.lossPercent !== null &&
-        Number.isFinite(activeBucket.lossPercent)
-        ? Math.max(0, activeBucket.lossPercent)
-        : activeBucket.avgMs === null
-          ? 100
-          : 0
-      : 0;
+  const effectiveLossPercent = activeBucket ? getBucketLossPercent(activeBucket) : 0;
 
   const activeLossText =
     effectiveLossPercent === 0
@@ -185,14 +187,39 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
       onMouseLeave={() => setHoveredIdx(null)}
     >
       <div
-        className="grid w-full items-center"
+        className={cn(
+          "grid w-full items-center",
+          lossLine && "rounded-sm bg-[var(--track)]/60",
+        )}
         style={{
           height: hitHeight,
-          gap: `${gap}px`,
+          gap: lossLine ? 0 : gap,
           gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`,
         }}
       >
         {visibleBuckets.map((bucket, idx) => {
+          const isActive = hoveredIdx === idx;
+          if (lossLine) {
+            const hasLoss = getBucketLossPercent(bucket) > 0;
+            const color = hasLoss
+              ? "var(--c-danger)"
+              : bucket.hasData ? zeroLossColor : "var(--signal-empty)";
+
+            return (
+              <span
+                key={idx}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                className={cn("relative h-full", isActive && "bg-[var(--border-strong)]")}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn("absolute inset-x-0 h-[2px]", hasLoss ? "top-0" : "bottom-0")}
+                  style={{ backgroundColor: color }}
+                />
+              </span>
+            );
+          }
+
           const color =
             mode === "loss"
               ? getLossRatioBucketColor(
@@ -207,7 +234,6 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
                   bucket.hasData,
                   effectiveP50,
                 );
-          const isActive = hoveredIdx === idx;
           return (
             <span
               key={idx}
@@ -266,7 +292,7 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
                         : "var(--c-traffic-600)",
                 }}
               >
-                {mode === "loss"
+                {mode !== "latency"
                   ? `${text.bucketLoss} ${activeLossText}`
                   : activeHasLoss
                     ? `${text.bucketHasLoss} ${activeLossText}`
