@@ -108,6 +108,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
     label: string;
     icon: React.ReactNode;
     count: number;
+    inactiveTintClass: string;
     activeBg: string;
     activeText: string;
     activeBorder: string;
@@ -115,8 +116,19 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
     {
       key: "offline",
       label: text.offline,
-      icon: <WifiOff size={13} />,
+      icon: (
+        <WifiOff
+          size={13}
+          className={
+            smartCounts.offline > 0
+              ? "text-[var(--c-danger-600)]"
+              : "text-[var(--fg-subtle)]"
+          }
+        />
+      ),
       count: smartCounts.offline,
+      inactiveTintClass:
+        smartCounts.offline > 0 ? "text-[var(--c-danger-600)]" : "",
       activeBg: "var(--c-danger-50)",
       activeText: "var(--c-danger-600)",
       activeBorder: "rgba(239, 68, 68, 0.32)",
@@ -124,8 +136,19 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
     {
       key: "packetLoss",
       label: text.packetLossFilter,
-      icon: <AlertTriangle size={13} className="text-[var(--c-warn)]" />,
+      icon: (
+        <AlertTriangle
+          size={13}
+          className={
+            smartCounts.packetLoss > 0
+              ? "text-[var(--c-warn-600)]"
+              : "text-[var(--fg-subtle)]"
+          }
+        />
+      ),
       count: smartCounts.packetLoss,
+      inactiveTintClass:
+        smartCounts.packetLoss > 0 ? "text-[var(--c-warn-600)]" : "",
       activeBg: "var(--c-warn-50)",
       activeText: "var(--c-warn-600)",
       activeBorder: "rgba(249, 115, 22, 0.32)",
@@ -133,8 +156,19 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
     {
       key: "highLoad",
       label: text.highLoad,
-      icon: <Flame size={13} />,
+      icon: (
+        <Flame
+          size={13}
+          className={
+            smartCounts.highLoad > 0
+              ? "text-[var(--c-warn-600)]"
+              : "text-[var(--fg-subtle)]"
+          }
+        />
+      ),
       count: smartCounts.highLoad,
+      inactiveTintClass:
+        smartCounts.highLoad > 0 ? "text-[var(--c-warn-600)]" : "",
       activeBg: "var(--c-warn-50)",
       activeText: "var(--c-warn-600)",
       activeBorder: "rgba(249, 115, 22, 0.32)",
@@ -142,8 +176,19 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
     {
       key: "expiring",
       label: text.expiringSoon,
-      icon: <Clock size={13} />,
+      icon: (
+        <Clock
+          size={13}
+          className={
+            smartCounts.expiring > 0
+              ? "text-[var(--c-warn-600)]"
+              : "text-[var(--fg-subtle)]"
+          }
+        />
+      ),
       count: smartCounts.expiring,
+      inactiveTintClass:
+        smartCounts.expiring > 0 ? "text-[var(--c-warn-600)]" : "",
       activeBg: "var(--c-warn-50)",
       activeText: "var(--c-warn-600)",
       activeBorder: "rgba(249, 115, 22, 0.32)",
@@ -164,21 +209,21 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
       <button
         type="button"
         onClick={() => onSelectRegion("all")}
-        className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[12px] px-3 text-[12px] font-medium transition-colors ${
+        className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-[12px] transition-colors ${
           selectedRegion === "all"
-            ? "text-[var(--accent-text)]"
-            : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+            ? "font-semibold text-[var(--fg)]"
+            : "font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
         }`}
       >
         {selectedRegion === "all" && (
           <motion.span
             layoutId={reducedMotion ? undefined : "koumei-region-chip"}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="absolute inset-0 rounded-[12px] border border-[var(--accent-soft-border)] bg-[var(--accent-soft)]"
+            className="absolute inset-0 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
           />
         )}
         <span className="relative z-10">{t("common.all")}</span>
-        <span className="km-num relative z-10 text-[11px] opacity-80">
+        <span className="km-num relative z-10 text-[11px] text-[var(--fg-muted)]">
           {totalCount}
         </span>
       </button>
@@ -194,36 +239,27 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
             onMouseEnter={() => onHoverRegion(region.code)}
             onMouseLeave={() => onHoverRegion(null)}
             onClick={() => onSelectRegion(isSelected ? "all" : region.code)}
-            className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[12px] px-2.5 text-[12px] font-medium transition-transform ${
-              isHoveredFromHero ? "scale-[1.03]" : ""
-            }`}
-            style={{
-              color: isSelected ? region.color : "var(--fg-muted)",
-            }}
+            className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-2.5 text-[12px] transition-[color,transform] ${
+              isSelected
+                ? "font-semibold text-[var(--fg)]"
+                : "font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
+            } ${isHoveredFromHero ? "scale-[1.02]" : ""}`}
           >
             {isSelected && (
               <motion.span
                 layoutId={reducedMotion ? undefined : "koumei-region-chip"}
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-[12px]"
-                style={{
-                  backgroundColor: `${region.color}1f`,
-                  border: `1px solid ${region.color}4d`,
-                }}
+                className="absolute inset-0 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
               />
             )}
             {!isSelected && isHoveredFromHero && (
               <span
-                className="absolute inset-0 rounded-[12px]"
-                style={{
-                  backgroundColor: `${region.color}14`,
-                  border: `1px solid ${region.color}33`,
-                }}
+                className="absolute inset-0 rounded-[10px] border border-[var(--border)] bg-[var(--track)]/75"
               />
             )}
             <RegionFlag region={region.code} className="relative z-10" />
             <span className="relative z-10">{region.code}</span>
-            <span className="km-num relative z-10 text-[11px] opacity-80">
+            <span className="km-num relative z-10 text-[11px] text-[var(--fg-muted)]">
               {region.count}
             </span>
           </button>
@@ -234,7 +270,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
 
   const renderRightControls = () => (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
-      {/* Search Input (32px, rounded 12px) */}
+      {/* Search Input (32px, rounded 10px) */}
       <div className="relative min-w-[160px] flex-1 sm:w-[210px] sm:flex-none">
         <Search
           size={14}
@@ -245,7 +281,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("status.search_placeholder")}
-          className="h-8 w-full rounded-[12px] border border-[var(--border)] bg-[var(--surface-solid)]/80 pl-8 pr-7 text-[12px] text-[var(--fg)] placeholder:text-[var(--fg-subtle)] transition-colors focus:border-[var(--accent)] focus:outline-none"
+          className="h-8 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)]/80 pl-8 pr-7 text-[12px] text-[var(--fg)] placeholder:text-[var(--fg-subtle)] transition-colors focus:border-[var(--accent)] focus:outline-none"
         />
         {query && (
           <button
@@ -260,7 +296,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
       </div>
 
       {/* Sort Select + Direction */}
-      <div className="inline-flex h-8 items-center rounded-[12px] border border-[var(--border)] bg-[var(--surface-solid)]/80">
+      <div className="inline-flex h-8 items-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)]/80">
         <select
           value={sortKey}
           onChange={(e) => onSelectSortKey(e.target.value as StatusSortKey)}
@@ -286,15 +322,15 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
               ? "cursor-not-allowed opacity-35"
               : "cursor-pointer hover:text-[var(--fg)]"
           }`}
-          title={sortDir === "desc" ? "Descending" : "Ascending"}
-          aria-label={sortDir === "desc" ? "Descending" : "Ascending"}
+          title={sortDir === "desc" ? text.sortDesc : text.sortAsc}
+          aria-label={sortDir === "desc" ? text.sortDesc : text.sortAsc}
         >
           <ArrowDownUp size={13} />
         </button>
       </div>
 
-      {/* 3-Way Segmented View Switcher */}
-      <div className="inline-flex h-8 items-center rounded-[12px] bg-[var(--track)] p-0.5">
+      {/* Segmented View Switcher */}
+      <div className="inline-flex h-8 items-center rounded-[10px] bg-[var(--track)] p-0.5">
         {viewModes.map((mode) => {
           const active = viewMode === mode.key;
           return (
@@ -302,7 +338,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
               key={mode.key}
               type="button"
               onClick={() => setViewMode(mode.key)}
-              className={`relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[10px] px-2.5 text-[12px] font-medium transition-colors ${
+              className={`relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-medium transition-colors ${
                 active
                   ? "text-[var(--fg)]"
                   : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
@@ -312,7 +348,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
                 <motion.span
                   layoutId={reducedMotion ? undefined : "koumei-view-pill"}
                   transition={{ type: "spring", stiffness: 450, damping: 34 }}
-                  className="absolute inset-0 rounded-[10px] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
+                  className="absolute inset-0 rounded-[8px] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
                 />
               )}
               <span className="relative z-10">{mode.icon}</span>
@@ -327,7 +363,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
   );
 
   return (
-    <div className="sticky top-[76px] z-30 km-glass space-y-2.5 px-3.5 py-3">
+    <div className="km-glass space-y-2.5 px-3.5 py-3">
       {renderRegionChips()}
 
       <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
@@ -342,9 +378,9 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
                 onClick={() =>
                   onSelectSmartFilter(isActive ? "all" : btn.key)
                 }
-                className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[12px] border px-2.5 text-[12px] font-medium transition-all ${
+                className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border px-2.5 text-[12px] font-medium transition-colors ${
                   isZeroCount && !isActive
-                    ? "opacity-70 hover:opacity-95"
+                    ? "opacity-65 hover:opacity-95"
                     : "opacity-100"
                 }`}
                 style={{
@@ -361,7 +397,13 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
               >
                 {btn.icon}
                 <span>{btn.label}</span>
-                <span className="km-num text-[11px]">{btn.count}</span>
+                <span
+                  className={`km-num text-[11px] ${
+                    !isActive ? btn.inactiveTintClass : ""
+                  }`}
+                >
+                  {btn.count}
+                </span>
               </button>
             );
           })}

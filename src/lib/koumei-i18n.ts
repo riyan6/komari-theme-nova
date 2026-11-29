@@ -86,10 +86,14 @@ export interface KoumeiTexts {
   latencyMax: string;
   lossDistribution: string;
   recentRangeLabel: (hours?: number) => string;
+  toggleTheme: string;
+  sortDesc: string;
+  sortAsc: string;
+  ipStack: string;
 }
 
 const ZH_TEXTS: KoumeiTexts = {
-  fleetOverview: "舰队总览",
+  fleetOverview: "节点总览",
   allOnline: "全部在线",
   offlineNodesCount: (n) => `${n} 台离线`,
   expiringSoon: "即将到期",
@@ -110,7 +114,7 @@ const ZH_TEXTS: KoumeiTexts = {
   viewTable: "表格",
   unlimited: "无限制",
   traffic: "流量",
-  offlineLastSeen: (duration) => `离线 · 最后在线 ${duration}`,
+  offlineLastSeen: (duration) => duration,
   searchShortcutHint: "搜索节点...",
   searchModalPlaceholder: "按名称、地区、分组或 IP 搜索节点...",
   searchModalEmpty: "没有匹配的节点",
@@ -177,10 +181,14 @@ const ZH_TEXTS: KoumeiTexts = {
     if (hours < 24) return `近 ${Math.max(1, Math.round(hours))} 小时`;
     return `近 ${Math.max(1, Math.round(hours / 24))} 天`;
   },
+  toggleTheme: "切换深浅模式",
+  sortDesc: "降序",
+  sortAsc: "升序",
+  ipStack: "IP 协议栈",
 };
 
 const EN_TEXTS: KoumeiTexts = {
-  fleetOverview: "Fleet Overview",
+  fleetOverview: "Node Overview",
   allOnline: "All Online",
   offlineNodesCount: (n) => `${n} Offline`,
   expiringSoon: "Expiring Soon",
@@ -201,7 +209,7 @@ const EN_TEXTS: KoumeiTexts = {
   viewTable: "Table",
   unlimited: "Unlimited",
   traffic: "Traffic",
-  offlineLastSeen: (duration) => `Offline · ${duration}`,
+  offlineLastSeen: (duration) => duration,
   searchShortcutHint: "Search nodes...",
   searchModalPlaceholder: "Search by name, region, group, or IP...",
   searchModalEmpty: "No matching nodes",
@@ -268,6 +276,10 @@ const EN_TEXTS: KoumeiTexts = {
     if (hours < 24) return `Last ${Math.max(1, Math.round(hours))}h`;
     return `Last ${Math.max(1, Math.round(hours / 24))}d`;
   },
+  toggleTheme: "Toggle theme",
+  sortDesc: "Descending",
+  sortAsc: "Ascending",
+  ipStack: "IP Stack",
 };
 
 export function useKoumeiText(): KoumeiTexts {

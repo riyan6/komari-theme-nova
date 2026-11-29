@@ -288,7 +288,7 @@ export function getSignalBucketColor(
   if (!hasData) return "var(--signal-empty)";
   // Packet loss buckets follow bucket loss ratio gradient; 0% falls back to p50-relative latency colors
   if ((lossPercent !== null && lossPercent > 0) || avgMs === null) {
-    return getLossRatioBucketColor(lossPercent, true, "#22C55E", avgMs);
+    return getLossRatioBucketColor(lossPercent, true, "var(--signal-ok)", avgMs);
   }
   if (avgMs >= 500) {
     return "#EF4444";
@@ -298,7 +298,7 @@ export function getSignalBucketColor(
       ? p50Ms
       : avgMs;
   const ratio = base > 0 ? avgMs / base : 1;
-  if (ratio <= 1.25) return "#22C55E";
+  if (ratio <= 1.25) return "var(--signal-ok)";
   if (ratio <= 2) return "#F59E0B";
   return "#F97316";
 }

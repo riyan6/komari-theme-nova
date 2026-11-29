@@ -66,7 +66,7 @@ export const AreaMini: React.FC<AreaMiniProps> = ({
   data,
   color = "cpu",
   customColor,
-  areaOpacity = 0.18,
+  areaOpacity = 0.11,
   height = 38,
   formatValue = (v) => String(Math.round(v)),
   className,
@@ -262,11 +262,11 @@ export const DualSparkline: React.FC<DualSparklineProps> = ({
       >
         <defs>
           <linearGradient id={downGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={downStroke} stopOpacity={0.18} />
+            <stop offset="0%" stopColor={downStroke} stopOpacity={0.10} />
             <stop offset="100%" stopColor={downStroke} stopOpacity={0} />
           </linearGradient>
           <linearGradient id={upGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={upStroke} stopOpacity={0.14} />
+            <stop offset="0%" stopColor={upStroke} stopOpacity={0.08} />
             <stop offset="100%" stopColor={upStroke} stopOpacity={0} />
           </linearGradient>
         </defs>
@@ -277,7 +277,7 @@ export const DualSparkline: React.FC<DualSparklineProps> = ({
           d={downCurve.linePath}
           fill="none"
           stroke={downStroke}
-          strokeWidth={1.5}
+          strokeWidth={1.25}
           vectorEffect="non-scaling-stroke"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -286,7 +286,7 @@ export const DualSparkline: React.FC<DualSparklineProps> = ({
           d={upCurve.linePath}
           fill="none"
           stroke={upStroke}
-          strokeWidth={1.5}
+          strokeWidth={1.25}
           vectorEffect="non-scaling-stroke"
           strokeLinecap="round"
           strokeLinejoin="round"

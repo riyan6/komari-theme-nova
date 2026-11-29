@@ -5,7 +5,6 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Search, X } from "lucide-react";
 import { useNoiseProbe } from "@/hooks/useNoiseProbe";
 import { useKoumeiText } from "@/lib/koumei-i18n";
-import { getRegionColor } from "@/lib/koumei-tokens";
 import { RegionFlag } from "@/components/status/NodeBadges";
 import { formatCompactSpeed, formatRegionCode } from "@/utils/statusFormat";
 import { StatusDot } from "./StatusDot";
@@ -152,7 +151,6 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
               ) : (
                 matches.map((node, index) => {
                   const isActive = index === activeIndex;
-                  const regionColor = getRegionColor(node.region);
                   return (
                     <button
                       key={node.uuid}
@@ -166,12 +164,10 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <div
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]"
-                          style={{ backgroundColor: `${regionColor}1a` }}
-                        >
-                          <RegionFlag region={node.region} />
-                        </div>
+                        <RegionFlag
+                          region={node.region}
+                          className="!h-[16px] !w-[22px] !rounded-[3px]"
+                        />
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <StatusDot

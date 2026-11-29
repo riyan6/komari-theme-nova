@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowUpDown, WifiOff } from "lucide-react";
+import { ArrowUpDown } from "lucide-react";
 import {
   Chip,
   DualSparkline,
@@ -13,7 +13,6 @@ import {
 } from "@/components/koumei";
 import { OsIcon, RegionFlag } from "./NodeBadges";
 import type { NodePingPreview } from "@/hooks/useFleetMetrics";
-import { isNodeHighLoad } from "@/hooks/useFleetMetrics";
 import { useKoumeiText } from "@/lib/koumei-i18n";
 import {
   METRIC_CSS_VARS,
@@ -34,8 +33,8 @@ export interface ServerCardGridProps {
   pingPreviewMap: ReadonlyMap<string, NodePingPreview>;
 }
 
-function getDaysColor(daysLeft: number | null): MetricColorKey {
-  if (daysLeft === null || daysLeft > 90) return "ok";
+function getDaysColor(daysLeft: number | null): MetricColorKey | "neutral" {
+  if (daysLeft === null || daysLeft > 90) return "neutral";
   if (daysLeft >= 30) return "warn";
   return "danger";
 }
@@ -52,16 +51,9 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
   return (
     <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3 min-[1200px]:grid-cols-4">
       {nodes.map((node, index) => {
-        const isHighLoad = isNodeHighLoad(node);
         const pingPreview = node.online
           ? pingPreviewMap.get(node.uuid)
           : undefined;
-
-        const hoverGlow = !node.online
-          ? "rgba(239, 68, 68, 0.14)"
-          : isHighLoad
-            ? "rgba(249, 115, 22, 0.14)"
-            : "rgba(59, 130, 246, 0.12)";
 
         const downSeries = node.history.map((s) => (s.down ?? 0) * 1024);
         const upSeries = node.history.map((s) => (s.up ?? 0) * 1024);
@@ -71,6 +63,7 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
           ? Math.min(100, Math.max(0, node.trafficPercent))
           : 0;
         const trafficColor = resolveThresholdColor(trafficPct, "traffic");
+        const trafficAlert = hasLimit && trafficPct >= 70;
 
         const billing = formatBillingInfo(
           {
@@ -96,11 +89,11 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
         return (
           <motion.article
             key={node.uuid}
-            initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+            initial={reducedMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{
-              duration: reducedMotion ? 0 : 0.22,
-              delay: reducedMotion ? 0 : Math.min(index, 11) * 0.03,
+              duration: reducedMotion ? 0 : 0.2,
+              delay: reducedMotion ? 0 : Math.min(index, 11) * 0.025,
               ease: "easeOut",
             }}
             onClick={() => navigate(`/instance/${node.uuid}`)}
@@ -112,27 +105,14 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
             }}
             tabIndex={0}
             role="button"
-            style={
-              {
-                "--hover-glow": hoverGlow,
-              } as React.CSSProperties
-            }
-            className="group km-glass km-glass-hover flex min-w-0 cursor-pointer flex-col gap-1.5 !rounded-[18px] p-4 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className={`group km-glass km-glass-hover flex min-w-0 cursor-pointer flex-col gap-1.5 !rounded-[16px] p-4 focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+              !node.online
+                ? "border-t-2 border-t-[var(--c-danger)] border-[var(--c-danger)]/20 bg-[color-mix(in_oklab,var(--c-danger)_2.5%,var(--surface-solid))]"
+                : ""
+            }`}
           >
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              {/* Offline top notice */}
-              {!node.online && (
-                <div className="flex items-center gap-1.5 rounded-[10px] bg-[var(--c-danger-50)] px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-[var(--c-danger-600)]">
-                  <WifiOff size={12} className="shrink-0" />
-                  <span className="truncate">
-                    {text.offlineLastSeen(
-                      formatOfflineDuration(node.lastSeen, t),
-                    )}
-                  </span>
-                </div>
-              )}
-
-              {/* 1. Header: Flag + 14px Name aligned with OsIcon + StatusDot */}
+              {/* 1. Header: Flag + 14px Name aligned with OsIcon/StatusDot or Offline Pill */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <RegionFlag
@@ -149,13 +129,17 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                   </h3>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
-                  <OsIcon os={node.os} size={14} />
-                  <StatusDot
-                    status={node.online ? "online" : "offline"}
-                    size={7}
-                  />
-                </div>
+                {node.online ? (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <OsIcon os={node.os} size={14} />
+                    <StatusDot status="online" size={7} />
+                  </div>
+                ) : (
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[7px] bg-[var(--c-danger-50)] px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-[var(--c-danger-600)]">
+                    <StatusDot status="offline" size={6} />
+                    <span>{formatOfflineDuration(node.lastSeen, t)}</span>
+                  </span>
+                )}
               </div>
 
               {/* 2. Three 52px RingGauges */}
@@ -168,10 +152,10 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                     color="cpu"
                     muted={!node.online}
                   />
-                  <div className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-[13px] text-[var(--fg-muted)]">
+                  <div className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-[14px] text-[var(--fg-muted)]">
                     CPU
                   </div>
-                  <div className="km-num w-full truncate whitespace-nowrap text-[10px] font-normal leading-[12px] text-[var(--fg-subtle)]">
+                  <div className="km-num w-full truncate whitespace-nowrap text-[11px] font-normal leading-[14px] text-[var(--fg-muted)]">
                     {node.cores}C · {node.online ? node.load1.toFixed(2) : "—"}
                   </div>
                 </div>
@@ -184,10 +168,10 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                     color="mem"
                     muted={!node.online}
                   />
-                  <div className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-[13px] text-[var(--fg-muted)]">
+                  <div className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-[14px] text-[var(--fg-muted)]">
                     {t("nodeCard.ram")}
                   </div>
-                  <div className="km-num w-full truncate whitespace-nowrap text-[10px] font-normal leading-[12px] text-[var(--fg-subtle)]">
+                  <div className="km-num w-full truncate whitespace-nowrap text-[11px] font-normal leading-[14px] text-[var(--fg-muted)]">
                     {node.online
                       ? `${formatCompactBytes(node.memUsed)} / ${formatCompactBytes(node.memTotal)}`
                       : `— / ${formatCompactBytes(node.memTotal)}`}
@@ -202,10 +186,10 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                     color="disk"
                     muted={!node.online}
                   />
-                  <div className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-[13px] text-[var(--fg-muted)]">
+                  <div className="mt-0.5 whitespace-nowrap text-[11px] font-medium leading-[14px] text-[var(--fg-muted)]">
                     {t("nodeCard.disk")}
                   </div>
-                  <div className="km-num w-full truncate whitespace-nowrap text-[10px] font-normal leading-[12px] text-[var(--fg-subtle)]">
+                  <div className="km-num w-full truncate whitespace-nowrap text-[11px] font-normal leading-[14px] text-[var(--fg-muted)]">
                     {node.online
                       ? `${formatCompactBytes(node.diskUsed)} / ${formatCompactBytes(node.diskTotal)}`
                       : `— / ${formatCompactBytes(node.diskTotal)}`}
@@ -221,9 +205,11 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                       size={13}
                       className="shrink-0"
                       style={{
-                        color: node.online
-                          ? "var(--c-traffic-600)"
-                          : "var(--fg-subtle)",
+                        color: !node.online
+                          ? "var(--fg-subtle)"
+                          : trafficAlert
+                            ? METRIC_CSS_VARS[trafficColor].strong
+                            : "var(--fg-muted)",
                       }}
                     />
                     <span>{text.traffic}</span>
@@ -344,14 +330,14 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                 </div>
               ) : (
                 <div className="border-t border-[var(--border)] pt-1.5">
-                  <div className="flex h-[86px] items-center justify-center rounded-[12px] border border-dashed border-[var(--border)] px-3 text-center text-[12px] text-[var(--fg-subtle)]">
+                  <div className="flex h-[78px] items-center justify-center rounded-[12px] border border-dashed border-[var(--border)] px-3 text-center text-[12px] text-[var(--fg-subtle)]">
                     {text.noPingConfigured}
                   </div>
                 </div>
               )}
             </div>
 
-            {/* 6. Bottom Chip Row: Price, Remaining Days, Uptime (<=3, no +N, mt-auto aligned) */}
+            {/* 6. Bottom Chip Row: Price, Remaining Days, Uptime */}
             {hasChips && (
               <div className="mt-auto flex items-center gap-1.5 overflow-hidden border-t border-[var(--border)] pt-1.5 whitespace-nowrap">
                 {billing.priceText && (

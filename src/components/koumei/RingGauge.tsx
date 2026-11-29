@@ -11,6 +11,8 @@ export interface RingGaugeProps {
   size?: number;
   stroke?: number;
   color: MetricColorKey;
+  secondaryValue?: number;
+  secondaryColor?: MetricColorKey;
   center?: React.ReactNode;
   sublabel?: React.ReactNode;
   muted?: boolean;
@@ -23,6 +25,8 @@ export const RingGauge: React.FC<RingGaugeProps> = ({
   size = 64,
   stroke = 6,
   color,
+  secondaryValue,
+  secondaryColor = "danger",
   center,
   sublabel,
   muted = false,
@@ -35,21 +39,51 @@ export const RingGauge: React.FC<RingGaugeProps> = ({
   const safeValue = Number.isFinite(value)
     ? Math.min(100, Math.max(0, value))
     : 0;
+  const secondarySafe =
+    secondaryValue !== undefined && Number.isFinite(secondaryValue)
+      ? Math.min(100, Math.max(0, secondaryValue))
+      : 0;
+  const hasSecondary = !muted && secondarySafe > 0;
+
   const resolvedKey = resolveThresholdColor(
     safeValue,
     color,
     disableThresholds || muted,
   );
   const vars = METRIC_CSS_VARS[resolvedKey];
+  const secondaryVars = METRIC_CSS_VARS[secondaryColor];
 
   const half = size / 2;
   const radius = Math.max(4, half - stroke / 2);
   const circumference = 2 * Math.PI * radius;
-  const visualValue = safeValue > 0 && safeValue < 2 ? 2 : safeValue;
-  const dashOffset =
-    muted || safeValue <= 0
-      ? circumference
-      : circumference * (1 - visualValue / 100);
+
+  const displayPercent = Math.round(safeValue);
+  const showSingleArc = !muted && !hasSecondary && displayPercent > 0;
+  const visualValue = showSingleArc ? Math.max(safeValue, 2) : 0;
+  const dashOffset = showSingleArc
+    ? circumference * (1 - visualValue / 100)
+    : circumference;
+
+  const gapPx = Math.min(3, stroke * 0.4);
+  const rawSecLen = circumference * (secondarySafe / 100);
+  const secLen =
+    hasSecondary && safeValue > 0
+      ? Math.min(
+          circumference - gapPx * 2,
+          Math.max(Math.max(4, stroke * 0.75), rawSecLen - gapPx),
+        )
+      : hasSecondary
+        ? circumference
+        : 0;
+  const priLen =
+    hasSecondary && safeValue > 0
+      ? Math.max(0, circumference - secLen - gapPx * 2)
+      : 0;
+  const priStartDeg = -90 + (gapPx / 2 / circumference) * 360;
+  const secStartDeg =
+    safeValue > 0
+      ? -90 + ((priLen + gapPx * 1.5) / circumference) * 360
+      : -90;
 
   const defaultCenterClass =
     size >= 140
@@ -92,24 +126,62 @@ export const RingGauge: React.FC<RingGaugeProps> = ({
           strokeWidth={stroke}
         />
 
-        {/* Progress Arc */}
-        {!muted && safeValue > 0 && (
-          <circle
-            cx={half}
-            cy={half}
-            r={radius}
-            fill="none"
-            stroke={`url(#${gradId})`}
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={dashOffset}
-            transform={`rotate(-90 ${half} ${half})`}
-            style={{
-              transition:
-                "stroke-dashoffset 500ms cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
-          />
+        {/* Dual-Segment Ring (e.g. online + offline split) */}
+        {hasSecondary ? (
+          <>
+            {safeValue > 0 && priLen > 0 && (
+              <circle
+                cx={half}
+                cy={half}
+                r={radius}
+                fill="none"
+                stroke={`url(#${gradId})`}
+                strokeWidth={stroke}
+                strokeLinecap="butt"
+                strokeDasharray={`${priLen} ${circumference}`}
+                transform={`rotate(${priStartDeg} ${half} ${half})`}
+                style={{
+                  transition:
+                    "stroke-dasharray 500ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              />
+            )}
+            <circle
+              cx={half}
+              cy={half}
+              r={radius}
+              fill="none"
+              stroke={secondaryVars.main}
+              strokeWidth={stroke}
+              strokeLinecap="butt"
+              strokeDasharray={`${secLen} ${circumference}`}
+              transform={`rotate(${secStartDeg} ${half} ${half})`}
+              style={{
+                transition:
+                  "stroke-dasharray 500ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+            />
+          </>
+        ) : (
+          /* Single Progress Arc (hidden when rounded display is 0%) */
+          showSingleArc && (
+            <circle
+              cx={half}
+              cy={half}
+              r={radius}
+              fill="none"
+              stroke={`url(#${gradId})`}
+              strokeWidth={stroke}
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={dashOffset}
+              transform={`rotate(-90 ${half} ${half})`}
+              style={{
+                transition:
+                  "stroke-dashoffset 500ms cubic-bezier(0.22, 1, 0.36, 1)",
+              }}
+            />
+          )
         )}
       </svg>
 
@@ -123,7 +195,7 @@ export const RingGauge: React.FC<RingGaugeProps> = ({
               muted ? "text-[var(--fg-subtle)]" : "text-[var(--fg)]",
             )}
           >
-            {muted ? "—" : `${Math.round(safeValue)}%`}
+            {muted ? "—" : `${displayPercent}%`}
           </span>
         )}
         {sublabel && <div className="mt-1 leading-none">{sublabel}</div>}

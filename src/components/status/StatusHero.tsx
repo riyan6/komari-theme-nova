@@ -43,7 +43,10 @@ export const StatusHero: React.FC<StatusHeroProps> = ({
 
   const onlinePct =
     fleet.totalCount > 0 ? (fleet.onlineCount / fleet.totalCount) * 100 : 0;
+  const offlinePct =
+    fleet.totalCount > 0 ? (fleet.offlineCount / fleet.totalCount) * 100 : 0;
   const hasOffline = fleet.offlineCount > 0;
+  const allOffline = fleet.totalCount > 0 && fleet.onlineCount === 0;
 
   const memPct =
     fleet.memTotal > 0 ? Math.min(100, (fleet.memUsed / fleet.memTotal) * 100) : 0;
@@ -69,7 +72,7 @@ export const StatusHero: React.FC<StatusHeroProps> = ({
           <div className="flex min-w-0 items-center gap-2">
             <IconChip
               icon={<Activity size={15} />}
-              color={hasOffline ? "danger" : "ok"}
+              color={allOffline ? "danger" : "ok"}
               size="sm"
             />
             <h2 className="truncate whitespace-nowrap text-[15px] font-semibold text-[var(--fg)]">
@@ -89,7 +92,9 @@ export const StatusHero: React.FC<StatusHeroProps> = ({
             value={onlinePct}
             size={112}
             stroke={8}
-            color={hasOffline ? "danger" : "ok"}
+            color="ok"
+            secondaryValue={offlinePct}
+            secondaryColor="danger"
             disableThresholds
             center={
               <span className="km-display-num whitespace-nowrap text-[24px] leading-none text-[var(--fg)]">
@@ -145,8 +150,19 @@ export const StatusHero: React.FC<StatusHeroProps> = ({
             </div>
 
             <div className="flex items-center justify-between gap-2 whitespace-nowrap">
-              <span className="text-[var(--fg-muted)]">
-                {text.expiringSoon}
+              <span className="inline-flex items-center gap-1.5 text-[var(--fg-muted)]">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-[7px] w-[7px] shrink-0 rounded-full"
+                  style={{
+                    backgroundColor:
+                      fleet.expiringCount > 0
+                        ? "var(--c-warn)"
+                        : "var(--fg-subtle)",
+                    opacity: fleet.expiringCount > 0 ? 1 : 0.35,
+                  }}
+                />
+                <span>{text.expiringSoon}</span>
               </span>
               <Chip
                 color={fleet.expiringCount > 0 ? "warn" : "neutral"}
@@ -271,6 +287,7 @@ export const StatusHero: React.FC<StatusHeroProps> = ({
           <AreaMini
             data={fleet.downSeries}
             color="down"
+            areaOpacity={0.11}
             height={28}
             formatValue={(v) => formatCompactSpeed(v)}
           />
@@ -295,6 +312,7 @@ export const StatusHero: React.FC<StatusHeroProps> = ({
           <AreaMini
             data={fleet.upSeries}
             color="up"
+            areaOpacity={0.11}
             height={28}
             formatValue={(v) => formatCompactSpeed(v)}
           />

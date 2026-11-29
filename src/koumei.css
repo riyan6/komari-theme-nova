@@ -41,23 +41,24 @@ html[data-font-body="space-grotesk"] {
   --font-current-sans: var(--font-body);
 }
 
-/* ─── Light Mode Tokens (Pure #FFFFFF Canvas) ────────────────────────────── */
+/* ─── Light Mode Tokens (Cool Paper Canvas + Crisp White Cards) ─────────── */
 :root,
 :root[data-theme="light"],
 html:not(.dark) {
-  --bg: #FFFFFF;
+  --bg: #F7F8FA;
   --surface: #FFFFFF;
   --surface-solid: #FFFFFF;
-  --surface-glass: rgba(255, 255, 255, 0.72);
-  --surface-glass-strong: rgba(255, 255, 255, 0.88);
-  --border: rgba(15, 23, 42, 0.07);
-  --border-strong: rgba(15, 23, 42, 0.12);
+  --surface-glass: rgba(255, 255, 255, 0.90);
+  --surface-glass-strong: rgba(255, 255, 255, 0.96);
+  --border: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
   --fg: #0F172A;
   --fg-muted: #64748B;
   --fg-subtle: #94A3B8;
   --track: #EEF2F7;
-  --signal-empty: #E5E9EF;
-  --signal-zero-loss: #BBF7D0;
+  --signal-empty: #E6EBF1;
+  --signal-ok: #7DD8A8;
+  --signal-zero-loss: #A7E7C5;
   --grid-line: #EEF2F7;
 
   --accent: #2563EB;
@@ -115,16 +116,16 @@ html:not(.dark) {
   --c-ok-50: rgba(34, 197, 94, 0.10);
   --c-ok-600: #16A34A;
 
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -16px rgba(15, 23, 42, 0.10);
-  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.06), 0 18px 40px -14px rgba(15, 23, 42, 0.14);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+  --shadow-card-hover: 0 2px 6px rgba(15, 23, 42, 0.06), 0 10px 24px -8px rgba(15, 23, 42, 0.10);
   --shadow-pill: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
   --row-hover: rgba(59, 130, 246, 0.04);
-  --aurora-opacity-1: 0.13;
+  --aurora-opacity-1: 0.05;
   --aurora-opacity-2: 0.11;
   --aurora-opacity-3: 0.12;
 
   /* Compatibility tokens for Tailwind / shadcn / Radix */
-  --radius: 20px;
+  --radius: 16px;
   --background: var(--bg);
   --foreground: var(--fg);
   --card: var(--surface);
@@ -144,22 +145,23 @@ html:not(.dark) {
   color-scheme: light;
 }
 
-/* ─── Dark Mode Tokens (#0B0D12 Canvas) ─────────────────────────────────── */
+/* ─── Dark Mode Tokens (#090B10 Canvas) ─────────────────────────────────── */
 :root[data-theme="dark"],
 html.dark {
-  --bg: #0B0D12;
-  --surface: #12161F;
-  --surface-solid: #12161F;
-  --surface-glass: rgba(20, 24, 33, 0.72);
-  --surface-glass-strong: rgba(20, 24, 33, 0.88);
+  --bg: #090B10;
+  --surface: #11151E;
+  --surface-solid: #11151E;
+  --surface-glass: rgba(17, 21, 30, 0.86);
+  --surface-glass-strong: rgba(17, 21, 30, 0.94);
   --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.15);
   --fg: #F1F5F9;
   --fg-muted: #94A3B8;
   --fg-subtle: #64748B;
   --track: #1E2430;
   --signal-empty: #1E2430;
-  --signal-zero-loss: rgba(74, 222, 128, 0.28);
+  --signal-ok: rgba(52, 211, 153, 0.45);
+  --signal-zero-loss: rgba(52, 211, 153, 0.30);
   --grid-line: rgba(255, 255, 255, 0.07);
 
   --accent: #3B82F6;
@@ -220,7 +222,7 @@ html.dark {
   --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 32px -12px rgba(0, 0, 0, 0.58);
   --shadow-pill: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35);
   --row-hover: rgba(96, 165, 250, 0.07);
-  --aurora-opacity-1: 0.18;
+  --aurora-opacity-1: 0.08;
   --aurora-opacity-2: 0.16;
   --aurora-opacity-3: 0.17;
 
@@ -384,35 +386,33 @@ textarea {
 /* ─── Glass Surfaces & Motion Primitives ────────────────────────────────── */
 .km-glass {
   background: var(--surface-glass);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: 16px;
   box-shadow: var(--shadow-card);
 }
 
 .km-glass-sub {
   background: var(--surface-glass);
-  backdrop-filter: blur(12px) saturate(1.15);
-  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 12px;
 }
 
 .km-glass-hover {
   transition:
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 200ms ease-out;
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .km-glass-hover:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     border-color: var(--border-strong);
-    box-shadow:
-      var(--shadow-card-hover),
-      0 0 0 3px var(--hover-glow, rgba(59, 130, 246, 0.12));
+    box-shadow: var(--shadow-card-hover);
   }
 }
 
@@ -455,7 +455,7 @@ html.dark .km-bar-unlimited {
 
 .km-route-progress {
   background-color: var(--accent);
-  box-shadow: 0 0 8px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--accent) 40%, transparent);
 }
 
 /* Hide scrollbars inside horizontal chip strips while preserving touch scrolling */

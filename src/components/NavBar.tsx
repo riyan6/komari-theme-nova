@@ -64,9 +64,9 @@ const NavBar: React.FC = () => {
     <>
       <div className="sticky top-3 z-40 mx-auto w-full max-w-[1560px] px-4 sm:px-8">
         <header
-          className={`km-glass flex h-14 items-center justify-between gap-3 px-3.5 sm:px-4 transition-shadow duration-200 ${
+          className={`km-glass flex h-14 items-center justify-between gap-3 px-3.5 sm:px-4 transition-[background-color,border-color,box-shadow] duration-200 ${
             scrolled
-              ? "shadow-[0_10px_34px_-12px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_14px_34px_-12px_rgba(0,0,0,0.6)]"
+              ? "border-[var(--border-strong)] bg-[var(--surface-glass-strong)] shadow-[var(--shadow-card-hover)]"
               : ""
           }`}
         >
@@ -88,32 +88,15 @@ const NavBar: React.FC = () => {
             ) : (
               <span
                 aria-hidden="true"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[12px] font-bold text-white"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[12px] font-bold text-[var(--accent-fg)]"
               >
                 {initialChar}
               </span>
             )}
-            <span className="truncate text-[15px] font-semibold tracking-[-0.015em]">
+            <span className="truncate text-[16px] font-semibold tracking-[-0.015em]">
               {siteName}
             </span>
           </Link>
-
-          {/* Center: Desktop Command Search Entry */}
-          <div className="hidden md:flex flex-1 justify-center px-2">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              className="group flex h-9 w-full max-w-[300px] lg:max-w-[340px] cursor-pointer items-center justify-between gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface-solid)]/65 px-3 text-[13px] text-[var(--fg-muted)] transition-all hover:border-[var(--border-strong)] hover:bg-[var(--surface-solid)] hover:text-[var(--fg)]"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <Search size={14} className="shrink-0 text-[var(--fg-subtle)] group-hover:text-[var(--accent-text)]" />
-                <span className="truncate">{text.searchShortcutHint}</span>
-              </span>
-              <kbd className="km-num shrink-0 rounded-[6px] border border-[var(--border)] bg-[var(--track)]/80 px-1.5 py-0.5 text-[11px] font-medium text-[var(--fg-muted)]">
-                ⌘K
-              </kbd>
-            </button>
-          </div>
 
           {/* Right: Desktop Controls */}
           <div className="hidden md:flex items-center gap-2 shrink-0">
@@ -124,12 +107,24 @@ const NavBar: React.FC = () => {
               </span>
             </div>
 
+            {/* Compact Command Search Trigger */}
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              title={text.searchShortcutHint}
+              aria-label={text.searchShortcutHint}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)]/80 px-2.5 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-solid)] hover:text-[var(--fg)]"
+            >
+              <Search size={13} className="shrink-0" />
+              <kbd className="km-num text-[11px] font-medium">⌘K</kbd>
+            </button>
+
             {/* Language Switch */}
-            <div className="inline-flex h-8 items-center rounded-[12px] border border-[var(--border)] bg-[var(--surface-solid)]/65 p-0.5">
+            <div className="inline-flex h-8 items-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)]/70 p-0.5">
               <button
                 type="button"
                 onClick={() => handleToggleLang("en")}
-                className={`h-full cursor-pointer rounded-[9px] px-2.5 text-[12px] font-medium transition-all ${
+                className={`h-full cursor-pointer rounded-[8px] px-2.5 text-[12px] font-medium transition-colors ${
                   !isZh
                     ? "bg-[var(--surface-solid)] text-[var(--fg)] shadow-[var(--shadow-pill)]"
                     : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
@@ -140,7 +135,7 @@ const NavBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleToggleLang("zh")}
-                className={`h-full cursor-pointer rounded-[9px] px-2.5 text-[12px] font-medium transition-all ${
+                className={`h-full cursor-pointer rounded-[8px] px-2.5 text-[12px] font-medium transition-colors ${
                   isZh
                     ? "bg-[var(--surface-solid)] text-[var(--fg)] shadow-[var(--shadow-pill)]"
                     : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
@@ -154,16 +149,16 @@ const NavBar: React.FC = () => {
             <button
               type="button"
               onClick={handleToggleTheme}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[12px] border border-[var(--border)] bg-[var(--surface-solid)]/65 text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-solid)] hover:text-[var(--fg)]"
-              aria-label="Toggle theme"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)]/70 text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-solid)] hover:text-[var(--fg)]"
+              aria-label={text.toggleTheme}
             >
               {resolvedTheme === "light" ? <Moon size={15} /> : <Sun size={15} />}
             </button>
 
-            {/* Primary Solid Admin Button (#2563EB, rounded 12px) */}
+            {/* Primary Solid Admin Button (follows managed accent) */}
             <a
               href="/admin"
-              className="inline-flex h-8 items-center gap-1.5 rounded-[12px] bg-[#2563EB] px-3.5 text-[12px] font-semibold text-white shadow-[0_2px_8px_-2px_rgba(37,99,235,0.45)] transition-all hover:bg-[#1D4ED8] hover:shadow-[0_4px_12px_-2px_rgba(37,99,235,0.55)]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-[var(--accent)] px-3.5 text-[12px] font-semibold text-[var(--accent-fg)] shadow-xs transition-[filter,background-color] hover:brightness-95"
             >
               <span>{t("status.admin_panel")}</span>
               <ArrowUpRight size={13} />
@@ -176,7 +171,7 @@ const NavBar: React.FC = () => {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={text.searchShortcutHint}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[12px] border border-[var(--border)] bg-[var(--surface-solid)]/70 text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)]/75 text-[var(--fg-muted)] hover:text-[var(--fg)]"
             >
               <Search size={15} />
             </button>
@@ -185,68 +180,68 @@ const NavBar: React.FC = () => {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={text.menu}
               aria-expanded={mobileMenuOpen}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[12px] border border-[var(--border)] bg-[var(--surface-solid)]/70 text-[var(--fg-muted)] hover:text-[var(--fg)]"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)]/75 text-[var(--fg-muted)] hover:text-[var(--fg)]"
             >
               {mobileMenuOpen ? <X size={15} /> : <Menu size={15} />}
             </button>
           </div>
         </header>
 
-          {/* Mobile Dropdown Menu */}
-          {mobileMenuOpen && (
-            <div className="km-glass mt-2 flex flex-col gap-3 p-3.5 md:hidden">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[12px] text-[var(--fg-muted)]">
-                  <StatusDot status={stale ? "offline" : "accent"} size={7} />
-                  <span className="km-num font-medium">
-                    {t("status.live")} · 2s
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="inline-flex h-8 items-center rounded-[12px] border border-[var(--border)] bg-[var(--track)]/60 p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleLang("en")}
-                      className={`h-full cursor-pointer rounded-[9px] px-2.5 text-[12px] font-medium ${
-                        !isZh
-                          ? "bg-[var(--surface-solid)] text-[var(--fg)] shadow-[var(--shadow-pill)]"
-                          : "text-[var(--fg-muted)]"
-                      }`}
-                    >
-                      EN
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleLang("zh")}
-                      className={`h-full cursor-pointer rounded-[9px] px-2.5 text-[12px] font-medium ${
-                        isZh
-                          ? "bg-[var(--surface-solid)] text-[var(--fg)] shadow-[var(--shadow-pill)]"
-                          : "text-[var(--fg-muted)]"
-                      }`}
-                    >
-                      中
-                    </button>
-                  </div>
+        {/* Mobile Dropdown Menu */}
+        {mobileMenuOpen && (
+          <div className="km-glass mt-2 flex flex-col gap-3 p-3.5 md:hidden">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-[12px] text-[var(--fg-muted)]">
+                <StatusDot status={stale ? "offline" : "accent"} size={7} />
+                <span className="km-num font-medium">
+                  {t("status.live")} · 2s
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="inline-flex h-8 items-center rounded-[10px] border border-[var(--border)] bg-[var(--track)]/60 p-0.5">
                   <button
                     type="button"
-                    onClick={handleToggleTheme}
-                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[12px] border border-[var(--border)] bg-[var(--surface-solid)] text-[var(--fg-muted)]"
-                    aria-label="Toggle theme"
+                    onClick={() => handleToggleLang("en")}
+                    className={`h-full cursor-pointer rounded-[8px] px-2.5 text-[12px] font-medium ${
+                      !isZh
+                        ? "bg-[var(--surface-solid)] text-[var(--fg)] shadow-[var(--shadow-pill)]"
+                        : "text-[var(--fg-muted)]"
+                    }`}
                   >
-                    {resolvedTheme === "light" ? <Moon size={15} /> : <Sun size={15} />}
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleLang("zh")}
+                    className={`h-full cursor-pointer rounded-[8px] px-2.5 text-[12px] font-medium ${
+                      isZh
+                        ? "bg-[var(--surface-solid)] text-[var(--fg)] shadow-[var(--shadow-pill)]"
+                        : "text-[var(--fg-muted)]"
+                    }`}
+                  >
+                    中
                   </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleToggleTheme}
+                  className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)] text-[var(--fg-muted)]"
+                  aria-label={text.toggleTheme}
+                >
+                  {resolvedTheme === "light" ? <Moon size={15} /> : <Sun size={15} />}
+                </button>
               </div>
-
-              <a
-                href="/admin"
-                className="flex h-9 w-full items-center justify-center gap-1.5 rounded-[12px] bg-[#2563EB] text-[13px] font-semibold text-white"
-              >
-                <span>{t("status.admin_panel")}</span>
-                <ArrowUpRight size={14} />
-              </a>
             </div>
-          )}
+
+            <a
+              href="/admin"
+              className="flex h-9 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[var(--accent)] text-[13px] font-semibold text-[var(--accent-fg)] shadow-xs transition-[filter,background-color] hover:brightness-95"
+            >
+              <span>{t("status.admin_panel")}</span>
+              <ArrowUpRight size={14} />
+            </a>
+          </div>
+        )}
       </div>
 
       <CommandSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />

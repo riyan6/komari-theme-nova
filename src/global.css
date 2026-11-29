@@ -5,7 +5,7 @@
 @layer base {
   * {
     border-color: var(--border);
-    outline-color: color-mix(in srgb, var(--ring) 50%, transparent);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
   }
   body {
     background-color: var(--bg);
@@ -122,4 +122,14 @@ body,
   pointer-events: none;
   transform-origin: 0 50%;
   background-color: var(--accent);
+}
+
+@media (forced-colors: active) {
+  .km-glass,
+  .km-glass-sub {
+    border-color: CanvasText;
+  }
+  .km-route-progress {
+    background-color: Highlight;
+  }
 }

@@ -16,12 +16,12 @@ export const LossBadge: React.FC<LossBadgeProps> = ({
 
   let label = "0%";
   let styleClass =
-    "bg-[rgba(34,197,94,0.10)] text-[#16A34A] dark:bg-[rgba(34,197,94,0.15)] dark:text-[#4ADE80] font-medium";
+    "bg-transparent text-[var(--fg-muted)] font-medium";
 
   if (!hasVal) {
     label = "—";
     styleClass =
-      "bg-[rgba(100,116,139,0.10)] text-[#64748B] dark:text-[#94A3B8] font-medium";
+      "bg-transparent text-[var(--fg-subtle)] font-medium";
   } else if (loss >= LOSS_ALERT) {
     label =
       loss >= 99.95
@@ -29,16 +29,16 @@ export const LossBadge: React.FC<LossBadgeProps> = ({
         : Number.isInteger(loss)
           ? `${loss}%`
           : `${loss.toFixed(1)}%`;
-    styleClass = "bg-[#EF4444] text-white font-bold";
+    styleClass = "bg-[#EF4444] text-white font-semibold";
   } else if (loss >= LOSS_NOTICE) {
     label = `${loss.toFixed(1)}%`;
     styleClass =
-      "bg-[rgba(249,115,22,0.14)] text-[#C2410C] dark:bg-[rgba(249,115,22,0.18)] dark:text-[#FB923C] font-semibold";
+      "bg-[var(--c-warn-50)] text-[var(--c-warn-600)] font-semibold";
   } else if (loss > 0) {
     const clamped = Math.max(0.1, loss);
     label = `${clamped.toFixed(1)}%`;
     styleClass =
-      "bg-[rgba(100,116,139,0.10)] text-[#64748B] dark:bg-[rgba(148,163,184,0.14)] dark:text-[#94A3B8] font-medium";
+      "bg-transparent text-[var(--fg-muted)] font-medium";
   }
 
   return (

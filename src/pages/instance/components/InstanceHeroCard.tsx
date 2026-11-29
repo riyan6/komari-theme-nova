@@ -125,16 +125,10 @@ export const InstanceHeroCard: React.FC<InstanceHeroCardProps> = ({ node }) => {
         {/* Left + Middle Column */}
         <div className="min-w-0 flex-1 space-y-4">
           <div className="flex flex-wrap items-start gap-4">
-            {/* 64px Flag Tile */}
-            <div
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[16px]"
-              style={{ backgroundColor: `${regionColor}1a` }}
-            >
-              <RegionFlag
-                region={node.region}
-                className="!h-[26px] !w-[36px] !rounded-[4px]"
-              />
-            </div>
+            <RegionFlag
+              region={node.region}
+              className="mt-1 !h-[36px] !w-[48px] !rounded-[6px]"
+            />
 
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-3">

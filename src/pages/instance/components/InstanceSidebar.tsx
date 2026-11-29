@@ -465,7 +465,7 @@ export const InstanceSidebar: React.FC<InstanceSidebarProps> = ({
           {(hasIpv4 || hasIpv6) && (
             <SidebarRow
               icon={<Network size={14} />}
-              label="IP Stack"
+              label={text.ipStack}
               value={
                 <div className="inline-flex items-center gap-1">
                   {hasIpv4 && <Chip color="down">IPv4</Chip>}

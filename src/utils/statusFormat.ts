@@ -48,10 +48,11 @@ export function formatCompactSpeed(bytesPerSec: number): string {
 export function formatCompactBytes(bytes: number): string {
   if (bytes <= 0 || isNaN(bytes)) return '0B'
   if (bytes < 1024) return `${bytes}B`
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)}K`
-  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)}M`
-  if (bytes < 1024 ** 4) return `${(bytes / 1024 ** 3).toFixed(1)}G`
-  return `${(bytes / 1024 ** 4).toFixed(1)}T`
+  const fmt = (n: number) => n.toFixed(1).replace(/\.0$/, '')
+  if (bytes < 1024 ** 2) return `${fmt(bytes / 1024)}K`
+  if (bytes < 1024 ** 3) return `${fmt(bytes / 1024 ** 2)}M`
+  if (bytes < 1024 ** 4) return `${fmt(bytes / 1024 ** 3)}G`
+  return `${fmt(bytes / 1024 ** 4)}T`
 }
 
 export function formatUptimeCompact(seconds: number): string {

@@ -53,7 +53,7 @@ const NotFound: React.FC = () => {
         >
           <Link
             to="/"
-            className="inline-flex h-9 items-center justify-center rounded-[12px] bg-[#2563EB] px-4 text-[13px] font-semibold text-white shadow-[0_2px_8px_-2px_rgba(37,99,235,0.45)] transition-colors hover:bg-[#1D4ED8]"
+            className="inline-flex h-9 items-center justify-center rounded-[10px] bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--accent-fg)] shadow-xs transition-[filter,background-color] hover:brightness-95"
           >
             {t("go_to_home")}
           </Link>
