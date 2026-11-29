@@ -6,7 +6,6 @@ import { usePublicInfo } from "@/contexts/PublicInfoContext";
 import { ThemeContext } from "@/contexts/ThemeContext";
 import { useNoiseProbe } from "@/hooks/useNoiseProbe";
 import { useSystemTheme } from "@/hooks/useSystemTheme";
-import { useNoisePreferences } from "@/lib/noise-store";
 import { writeLanguageCookie } from "@/utils/language";
 import { useKoumeiText } from "@/lib/koumei-i18n";
 import { StatusDot } from "@/components/koumei/StatusDot";
@@ -19,7 +18,6 @@ const NavBar: React.FC = () => {
   const { stale } = useNoiseProbe();
   const { appearance, setAppearance } = useContext(ThemeContext);
   const resolvedTheme = useSystemTheme(appearance);
-  const { setTheme, setLang } = useNoisePreferences();
 
   const [scrolled, setScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -55,13 +53,11 @@ const NavBar: React.FC = () => {
     const code = target === "zh" ? "zh-CN" : "en-US";
     void i18n.changeLanguage(code);
     writeLanguageCookie(code);
-    setLang(target);
   };
 
   const handleToggleTheme = () => {
     const nextTheme = resolvedTheme === "light" ? "dark" : "light";
     setAppearance(nextTheme);
-    setTheme(nextTheme);
   };
 
   return (

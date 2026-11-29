@@ -95,9 +95,24 @@ export default defineConfig(({ mode }) => {
           // HTML is rendered dynamically with theme, plugin, and site settings.
           // Cache only immutable assets so every navigation reaches the server.
           globPatterns: ["**/*.{js,css,ico,png,svg}"],
+          globIgnores: ["assets/flags/**", "assets/logo/**"],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallback: null,
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/(?:flags|logo)\//i,
+              handler: "CacheFirst",
+              options: {
+                cacheName: "static-icons-cache",
+                expiration: {
+                  maxEntries: 120,
+                  maxAgeSeconds: 60 * 60 * 24 * 90,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/api\./i,
               handler: "NetworkFirst",

@@ -1,8 +1,6 @@
 import React, { StrictMode, useMemo } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/inter-tight";
-import "@fontsource-variable/space-grotesk";
-import "@fontsource/ibm-plex-mono/400.css";
+import "./fonts.css";
 
 // Preload on-demand fonts before mount (inter-tight / space-grotesk are static; geist is lazy)
 const earlyDisplayFont =
@@ -22,11 +20,9 @@ if (
   earlyBodyFont === "geist" ||
   earlyFont === "geist"
 ) {
-  void import("@fontsource-variable/geist");
+  void import("./fonts-geist.css");
 }
 import "./global.css";
-import { Theme } from "@radix-ui/themes";
-import "@radix-ui/themes/styles.css";
 import "./koumei.css";
 import {
   ThemeContext,
@@ -38,7 +34,7 @@ import { useLocalStorage } from "./hooks/useLocalStorage";
 import { useSystemTheme } from "./hooks/useSystemTheme";
 import { BrowserRouter } from "react-router-dom";
 // Ensure i18n is initialized before any component renders
-import "./i18n/config";
+import { i18nReady } from "./i18n/config";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { Suspense } from "react";
 import { useRoutes } from "react-router-dom";
@@ -107,21 +103,7 @@ const App = () => {
   return (
     <MotionProvider>
       <ThemeContext.Provider value={themeContextValue}>
-        <Theme
-          appearance={resolvedAppearance}
-          accentColor={color}
-          scaling="110%"
-          className="theme-root"
-          panelBackground="solid"
-          style={{
-            backgroundColor: "transparent",
-            minHeight: "100vh",
-          }}
-        >
-          {/*
-            Suspense 放在 Theme 里面：首屏会在这里的 fallback 和布局自己的 Loading 之间来回切换几次，
-            两者都在 Theme 里才是同一种字体、颜色、位置，看起来是同一个「加载中」一直在转
-          */}
+        <div className="theme-root min-h-screen bg-transparent">
           <Suspense fallback={<Loading />}>
             <RPC2Provider>
               <PublicInfoProvider>
@@ -136,18 +118,21 @@ const App = () => {
               </PublicInfoProvider>
             </RPC2Provider>
           </Suspense>
-        </Theme>
+        </div>
       </ThemeContext.Provider>
     </MotionProvider>
   );
 };
 
-createRoot(document.getElementById("root")!).render(
-  <ErrorBoundary>
-    <StrictMode>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </StrictMode>
-  </ErrorBoundary>,
-);
+const root = createRoot(document.getElementById("root")!);
+void i18nReady.finally(() => {
+  root.render(
+    <ErrorBoundary>
+      <StrictMode>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </StrictMode>
+    </ErrorBoundary>,
+  );
+});

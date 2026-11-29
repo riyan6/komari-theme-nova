@@ -30,13 +30,13 @@ export const DEFAULT_DISPLAY_FONT: FontFamilyKey = 'space-grotesk'
 /** 默认正文字体（与 komari-theme.json 中 bodyFont 的默认值保持一致） */
 export const DEFAULT_BODY_FONT: FontFamilyKey = 'inter-tight'
 
-// inter-tight / space-grotesk 在 main.tsx 中静态引入，只有 geist 按需加载。
+// inter-tight / space-grotesk 在 fonts.css 中静态引入，只有 geist 通过 fonts-geist.css 按需加载。
 const loadedFonts = new Set<string>(['inter-tight', 'space-grotesk'])
 
 export const loadFontOnDemand = async (key: FontFamilyKey) => {
   if (loadedFonts.has(key)) return
   if (key === 'geist') {
-    await import('@fontsource-variable/geist')
+    await import('@/fonts-geist.css')
     loadedFonts.add('geist')
   }
 }

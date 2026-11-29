@@ -1,4 +1,3 @@
-import { Box, Callout } from "@radix-ui/themes";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
@@ -18,9 +17,12 @@ export default function PluginPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: MOTION_DURATION.base, ease: MOTION_EASE.out }}
       >
-        <Callout.Root className="km-plugin-missing">
-          <Callout.Text>{t("plugin.page_missing_params", "Missing plugin page parameters")}</Callout.Text>
-        </Callout.Root>
+        <div
+          role="alert"
+          className="km-plugin-missing km-glass border-[var(--border-strong)] p-4 text-[13px] text-[var(--fg)]"
+        >
+          {t("plugin.page_missing_params", "Missing plugin page parameters")}
+        </div>
       </motion.div>
     );
   }
@@ -33,14 +35,14 @@ export default function PluginPage() {
       transition={{ duration: MOTION_DURATION.base, ease: MOTION_EASE.out }}
       className="km-page-plugin h-full min-h-[calc(100vh-96px)]"
     >
-      <Box className="h-full">
+      <div className="h-full">
         <iframe
           title={`${short}/${filepath}`}
           src={src}
           sandbox="allow-forms allow-modals allow-popups allow-same-origin allow-scripts"
           className="km-plugin-frame h-full min-h-[calc(100vh-96px)] w-full border-0"
         />
-      </Box>
+      </div>
     </motion.div>
   );
 }
