@@ -2,7 +2,6 @@ import React, { StrictMode, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter-tight";
 import "@fontsource-variable/space-grotesk";
-import "@fontsource-variable/noto-sans-sc";
 import "@fontsource/ibm-plex-mono/400.css";
 
 // Preload on-demand fonts before mount (inter-tight / space-grotesk are static; geist is lazy)

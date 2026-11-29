@@ -1,8 +1,9 @@
 /* ─── komari-theme-nova Design System ──────────────────────────────────────── */
 :root {
-  --font-option-inter-tight: "Inter Tight Variable", "PingFang SC", "Noto Sans SC Variable", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-option-geist: "Geist Variable", "PingFang SC", "Noto Sans SC Variable", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  --font-option-space-grotesk: "Space Grotesk Variable", "PingFang SC", "Noto Sans SC Variable", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-cjk-system: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "HarmonyOS Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "WenQuanYi Micro Hei", system-ui, -apple-system, sans-serif;
+  --font-option-inter-tight: "Inter Tight Variable", var(--font-cjk-system);
+  --font-option-geist: "Geist Variable", var(--font-cjk-system);
+  --font-option-space-grotesk: "Space Grotesk Variable", var(--font-cjk-system);
   --font-mono-stack: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
