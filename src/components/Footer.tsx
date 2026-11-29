@@ -7,8 +7,11 @@ import { utc } from "@/lib/noise-format";
 const Footer: React.FC = () => {
   const { t } = useTranslation();
   const { updatedAt } = useNoiseProbe();
-  const { publicInfo } = usePublicInfo();
-  const customFooterHtml = publicInfo?.theme_settings?.customFooterHtml;
+  const { themeSettings } = usePublicInfo();
+  const customFooterHtml =
+    typeof themeSettings.customFooterHtml === "string"
+      ? themeSettings.customFooterHtml
+      : "";
 
   return (
     <footer className="relative z-10 mt-auto w-full border-t border-[var(--border)] py-5 text-[12px] text-[var(--fg-subtle)]">

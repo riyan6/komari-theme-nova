@@ -22,16 +22,15 @@ import {
 
 const IndexLayout = () => {
   const InnerLayout = () => {
-    const { publicInfo } = usePublicInfo();
+    const { themeSettings } = usePublicInfo();
     const location = useLocation();
     const viewTransitionActive = useViewTransitionActive();
     const reducedMotion = useReducedMotion();
     const routeSection = location.pathname.split("/").filter(Boolean)[0] ?? "home";
     const configuredDisplayFont =
-      publicInfo?.theme_settings?.displayFont ??
-      publicInfo?.theme_settings?.fontFamily;
-    const configuredBodyFont = publicInfo?.theme_settings?.bodyFont;
-    const configuredAccent = publicInfo?.theme_settings?.accentColor;
+      themeSettings.displayFont ?? themeSettings.fontFamily;
+    const configuredBodyFont = themeSettings.bodyFont;
+    const configuredAccent = themeSettings.accentColor;
 
     useEffect(() => {
       applyThemeFonts(

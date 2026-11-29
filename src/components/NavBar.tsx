@@ -1,28 +1,29 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Menu, Moon, Search, Sun, X } from "lucide-react";
+import { ArrowUpRight, Menu, Moon, Search, Settings, Sun, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { usePublicInfo } from "@/contexts/PublicInfoContext";
 import { ThemeContext } from "@/contexts/ThemeContext";
-import { useNoiseProbe } from "@/hooks/useNoiseProbe";
 import { useSystemTheme } from "@/hooks/useSystemTheme";
 import { writeLanguageCookie } from "@/utils/language";
 import { useKoumeiText } from "@/lib/koumei-i18n";
-import { StatusDot } from "@/components/koumei/StatusDot";
 import { CommandSearchModal } from "@/components/koumei/CommandSearchModal";
+import { ThemeSettingsDrawer } from "@/components/koumei/ThemeSettingsDrawer";
 
 const NavBar: React.FC = () => {
   const { t, i18n } = useTranslation();
   const text = useKoumeiText();
-  const { publicInfo } = usePublicInfo();
-  const { stale } = useNoiseProbe();
+  const { publicInfo, localThemeSettings } = usePublicInfo();
   const { appearance, setAppearance } = useContext(ThemeContext);
   const resolvedTheme = useSystemTheme(appearance);
 
   const [scrolled, setScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const settingsDrawerId = useId();
+  const hasLocalOverrides = Object.keys(localThemeSettings).length > 0;
 
   const currentLang = i18n.language?.toLowerCase() || "";
   const isZh = currentLang.startsWith("zh");
@@ -100,13 +101,6 @@ const NavBar: React.FC = () => {
 
           {/* Right: Desktop Controls */}
           <div className="hidden md:flex items-center gap-2 shrink-0">
-            <div className="mr-1 flex items-center gap-2 rounded-[10px] px-2 py-1 text-[12px] text-[var(--fg-muted)]">
-              <StatusDot status={stale ? "offline" : "accent"} size={7} />
-              <span className="km-num font-medium">
-                {t("status.live")} · 2s
-              </span>
-            </div>
-
             {/* Compact Command Search Trigger */}
             <button
               type="button"
@@ -124,10 +118,10 @@ const NavBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleToggleLang("en")}
-                className={`h-full cursor-pointer rounded-[8px] px-2.5 text-[12px] font-medium transition-colors ${
+                className={`h-full cursor-pointer rounded-[8px] border px-2.5 text-[12px] transition-colors ${
                   !isZh
-                    ? "bg-[var(--surface-solid)] text-[var(--fg)] shadow-[var(--shadow-pill)]"
-                    : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                    ? "border-[var(--accent-soft-border)] bg-[var(--surface-solid)] font-semibold text-[var(--accent-text)] shadow-[var(--shadow-pill)]"
+                    : "border-transparent font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
                 }`}
               >
                 EN
@@ -135,10 +129,10 @@ const NavBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleToggleLang("zh")}
-                className={`h-full cursor-pointer rounded-[8px] px-2.5 text-[12px] font-medium transition-colors ${
+                className={`h-full cursor-pointer rounded-[8px] border px-2.5 text-[12px] transition-colors ${
                   isZh
-                    ? "bg-[var(--surface-solid)] text-[var(--fg)] shadow-[var(--shadow-pill)]"
-                    : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                    ? "border-[var(--accent-soft-border)] bg-[var(--surface-solid)] font-semibold text-[var(--accent-text)] shadow-[var(--shadow-pill)]"
+                    : "border-transparent font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
                 }`}
               >
                 中
@@ -153,6 +147,25 @@ const NavBar: React.FC = () => {
               aria-label={text.toggleTheme}
             >
               {resolvedTheme === "light" ? <Moon size={15} /> : <Sun size={15} />}
+            </button>
+
+            {/* Local Theme Settings Drawer Trigger */}
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label={t("theme.local_settings.open")}
+              title={t("theme.local_settings.open")}
+              aria-expanded={settingsOpen}
+              aria-controls={settingsDrawerId}
+              className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)]/70 text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-solid)] hover:text-[var(--fg)]"
+            >
+              <Settings size={15} aria-hidden="true" />
+              {hasLocalOverrides && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
+                />
+              )}
             </button>
 
             {/* Primary Solid Admin Button (follows managed accent) */}
@@ -190,38 +203,32 @@ const NavBar: React.FC = () => {
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
           <div className="km-glass mt-2 flex flex-col gap-3 p-3.5 md:hidden">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[12px] text-[var(--fg-muted)]">
-                <StatusDot status={stale ? "offline" : "accent"} size={7} />
-                <span className="km-num font-medium">
-                  {t("status.live")} · 2s
-                </span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex h-8 items-center rounded-[10px] border border-[var(--border)] bg-[var(--track)]/60 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => handleToggleLang("en")}
+                  className={`h-full cursor-pointer rounded-[8px] border px-2.5 text-[12px] ${
+                    !isZh
+                      ? "border-[var(--accent-soft-border)] bg-[var(--surface-solid)] font-semibold text-[var(--accent-text)] shadow-[var(--shadow-pill)]"
+                      : "border-transparent font-medium text-[var(--fg-muted)]"
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleLang("zh")}
+                  className={`h-full cursor-pointer rounded-[8px] border px-2.5 text-[12px] ${
+                    isZh
+                      ? "border-[var(--accent-soft-border)] bg-[var(--surface-solid)] font-semibold text-[var(--accent-text)] shadow-[var(--shadow-pill)]"
+                      : "border-transparent font-medium text-[var(--fg-muted)]"
+                  }`}
+                >
+                  中
+                </button>
               </div>
               <div className="flex items-center gap-2">
-                <div className="inline-flex h-8 items-center rounded-[10px] border border-[var(--border)] bg-[var(--track)]/60 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleLang("en")}
-                    className={`h-full cursor-pointer rounded-[8px] px-2.5 text-[12px] font-medium ${
-                      !isZh
-                        ? "bg-[var(--surface-solid)] text-[var(--fg)] shadow-[var(--shadow-pill)]"
-                        : "text-[var(--fg-muted)]"
-                    }`}
-                  >
-                    EN
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleLang("zh")}
-                    className={`h-full cursor-pointer rounded-[8px] px-2.5 text-[12px] font-medium ${
-                      isZh
-                        ? "bg-[var(--surface-solid)] text-[var(--fg)] shadow-[var(--shadow-pill)]"
-                        : "text-[var(--fg-muted)]"
-                    }`}
-                  >
-                    中
-                  </button>
-                </div>
                 <button
                   type="button"
                   onClick={handleToggleTheme}
@@ -229,6 +236,26 @@ const NavBar: React.FC = () => {
                   aria-label={text.toggleTheme}
                 >
                   {resolvedTheme === "light" ? <Moon size={15} /> : <Sun size={15} />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setSettingsOpen(true);
+                  }}
+                  aria-label={t("theme.local_settings.open")}
+                  title={t("theme.local_settings.open")}
+                  aria-expanded={settingsOpen}
+                  aria-controls={settingsDrawerId}
+                  className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)] text-[var(--fg-muted)]"
+                >
+                  <Settings size={15} aria-hidden="true" />
+                  {hasLocalOverrides && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
+                    />
+                  )}
                 </button>
               </div>
             </div>
@@ -245,6 +272,11 @@ const NavBar: React.FC = () => {
       </div>
 
       <CommandSearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <ThemeSettingsDrawer
+        id={settingsDrawerId}
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
     </>
   );
 };

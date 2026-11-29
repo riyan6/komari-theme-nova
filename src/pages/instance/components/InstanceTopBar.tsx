@@ -215,7 +215,7 @@ export const InstanceTopBar: React.FC<InstanceTopBarProps> = ({
                         }}
                         className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[10px] px-2.5 py-2 text-left text-[12px] transition-colors ${
                           isCurrent
-                            ? "bg-[var(--c-cpu-50)] font-semibold text-[var(--c-cpu-600)]"
+                            ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
                             : "text-[var(--fg)] hover:bg-[var(--row-hover)]"
                         }`}
                       >

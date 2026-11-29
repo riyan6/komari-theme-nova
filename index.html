@@ -34,11 +34,32 @@
         }
 
         try {
-          // 字体与主题强调色由主题配置（theme_settings）决定，首屏先用默认值，配置加载后覆盖。
-          document.documentElement.setAttribute("data-font-display", "space-grotesk");
-          document.documentElement.setAttribute("data-font-body", "inter-tight");
-          document.documentElement.setAttribute("data-font", "inter-tight");
-          document.documentElement.setAttribute("data-accent", "blue");
+          // 字体与主题强调色优先读取本地配置覆盖，缺失时再用默认值，远程配置加载后合并。
+          const rawLocal = localStorage.getItem("komari-theme-local-settings");
+          const local = rawLocal ? JSON.parse(rawLocal) : null;
+          const resolveFont = (value, fallback) => {
+            if (typeof value !== "string") return fallback;
+            const norm = value.trim().toLowerCase();
+            if (norm === "inter-tight" || norm === "inter tight") return "inter-tight";
+            if (norm === "geist") return "geist";
+            if (norm === "space-grotesk" || norm === "space grotesk") return "space-grotesk";
+            return fallback;
+          };
+          const resolveAccent = (value, fallback) => {
+            if (typeof value !== "string") return fallback;
+            const norm = value.trim().toLowerCase();
+            if (norm === "blue" || norm === "indigo" || norm === "emerald" || norm === "violet" || norm === "amber") {
+              return norm;
+            }
+            return fallback;
+          };
+          const displayFont = resolveFont(local?.displayFont, "space-grotesk");
+          const bodyFont = resolveFont(local?.bodyFont, "inter-tight");
+          const accent = resolveAccent(local?.accentColor, "blue");
+          document.documentElement.setAttribute("data-font-display", displayFont);
+          document.documentElement.setAttribute("data-font-body", bodyFont);
+          document.documentElement.setAttribute("data-font", bodyFont);
+          document.documentElement.setAttribute("data-accent", accent);
         } catch {
           document.documentElement.setAttribute("data-font-display", "space-grotesk");
           document.documentElement.setAttribute("data-font-body", "inter-tight");

@@ -177,7 +177,7 @@ export const PingSection: React.FC<PingSectionProps> = ({
           onClick={onToggleEwma}
           className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[12px] border px-3 text-[12px] font-medium transition-colors ${
             ewmaEnabled
-              ? "border-[rgba(99,102,241,0.35)] bg-[var(--c-load-50)] text-[var(--c-load-600)]"
+              ? "border-[var(--accent-soft-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
               : "border-[var(--border)] bg-[var(--surface-glass)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
           }`}
         >
@@ -420,6 +420,7 @@ export const PingSection: React.FC<PingSectionProps> = ({
                         height={16}
                         gap={2}
                         radius={3}
+                        minBarWidth={5}
                         displayRangeHours={effectiveRangeHours}
                       />
                     </div>

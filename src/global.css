@@ -126,7 +126,8 @@ body,
 
 @media (forced-colors: active) {
   .km-glass,
-  .km-glass-sub {
+  .km-glass-sub,
+  .km-card {
     border-color: CanvasText;
   }
   .km-route-progress {

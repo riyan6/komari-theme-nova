@@ -119,8 +119,8 @@ html:not(.dark) {
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
   --shadow-card-hover: 0 2px 6px rgba(15, 23, 42, 0.06), 0 10px 24px -8px rgba(15, 23, 42, 0.10);
   --shadow-pill: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --row-hover: rgba(59, 130, 246, 0.04);
-  --aurora-opacity-1: 0.05;
+  --row-hover: color-mix(in oklab, var(--accent) 5%, transparent);
+  --aurora-opacity-1: 0.09;
   --aurora-opacity-2: 0.11;
   --aurora-opacity-3: 0.12;
 
@@ -221,8 +221,8 @@ html.dark {
   --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.45);
   --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 32px -12px rgba(0, 0, 0, 0.58);
   --shadow-pill: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35);
-  --row-hover: rgba(96, 165, 250, 0.07);
-  --aurora-opacity-1: 0.08;
+  --row-hover: color-mix(in oklab, var(--accent) 9%, transparent);
+  --aurora-opacity-1: 0.14;
   --aurora-opacity-2: 0.16;
   --aurora-opacity-3: 0.17;
 
@@ -246,60 +246,70 @@ html.dark {
 }
 
 /* ─── Managed Accent Presets (data-accent from komari-theme.json) ──────── */
-html[data-accent="blue"] {
+:root[data-accent="blue"],
+html:not(.dark)[data-accent="blue"] {
   --accent: #2563EB;
   --accent-text: #2563EB;
   --accent-soft: rgba(37, 99, 235, 0.10);
   --accent-soft-border: rgba(37, 99, 235, 0.28);
 }
+:root[data-theme="dark"][data-accent="blue"],
 html.dark[data-accent="blue"] {
   --accent: #3B82F6;
   --accent-text: #60A5FA;
   --accent-soft: rgba(59, 130, 246, 0.16);
   --accent-soft-border: rgba(96, 165, 250, 0.36);
 }
-html[data-accent="indigo"] {
+:root[data-accent="indigo"],
+html:not(.dark)[data-accent="indigo"] {
   --accent: #4F46E5;
   --accent-text: #4F46E5;
   --accent-soft: rgba(79, 70, 229, 0.10);
   --accent-soft-border: rgba(79, 70, 229, 0.28);
 }
+:root[data-theme="dark"][data-accent="indigo"],
 html.dark[data-accent="indigo"] {
   --accent: #6366F1;
   --accent-text: #818CF8;
   --accent-soft: rgba(99, 102, 241, 0.16);
   --accent-soft-border: rgba(129, 140, 248, 0.36);
 }
-html[data-accent="emerald"] {
+:root[data-accent="emerald"],
+html:not(.dark)[data-accent="emerald"] {
   --accent: #059669;
-  --accent-text: #059669;
+  --accent-text: #047857;
   --accent-soft: rgba(5, 150, 105, 0.10);
   --accent-soft-border: rgba(5, 150, 105, 0.28);
 }
+:root[data-theme="dark"][data-accent="emerald"],
 html.dark[data-accent="emerald"] {
   --accent: #10B981;
   --accent-text: #34D399;
   --accent-soft: rgba(16, 185, 129, 0.16);
   --accent-soft-border: rgba(52, 211, 153, 0.36);
 }
-html[data-accent="violet"] {
+:root[data-accent="violet"],
+html:not(.dark)[data-accent="violet"] {
   --accent: #7C3AED;
   --accent-text: #7C3AED;
   --accent-soft: rgba(124, 58, 237, 0.10);
   --accent-soft-border: rgba(124, 58, 237, 0.28);
 }
+:root[data-theme="dark"][data-accent="violet"],
 html.dark[data-accent="violet"] {
   --accent: #8B5CF6;
   --accent-text: #A78BFA;
   --accent-soft: rgba(139, 92, 246, 0.16);
   --accent-soft-border: rgba(167, 139, 250, 0.36);
 }
-html[data-accent="amber"] {
+:root[data-accent="amber"],
+html:not(.dark)[data-accent="amber"] {
   --accent: #D97706;
-  --accent-text: #D97706;
+  --accent-text: #B45309;
   --accent-soft: rgba(217, 119, 6, 0.11);
   --accent-soft-border: rgba(217, 119, 6, 0.30);
 }
+:root[data-theme="dark"][data-accent="amber"],
 html.dark[data-accent="amber"] {
   --accent: #F59E0B;
   --accent-text: #FBBF24;
@@ -356,6 +366,10 @@ body {
   color: var(--fg);
 }
 
+::selection {
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+}
+
 input,
 button,
 select,
@@ -393,6 +407,13 @@ textarea {
   box-shadow: var(--shadow-card);
 }
 
+.km-card {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+}
+
 .km-glass-sub {
   background: var(--surface-glass);
   backdrop-filter: blur(12px) saturate(1.1);
@@ -411,7 +432,7 @@ textarea {
 @media (hover: hover) and (pointer: fine) {
   .km-glass-hover:hover {
     transform: translateY(-1px);
-    border-color: var(--border-strong);
+    border-color: color-mix(in oklab, var(--accent) 34%, var(--border-strong));
     box-shadow: var(--shadow-card-hover);
   }
 }
@@ -441,11 +462,9 @@ html.dark .km-bar-unlimited {
   0%,
   100% {
     opacity: 1;
-    transform: scale(1);
   }
   50% {
     opacity: 0.45;
-    transform: scale(0.92);
   }
 }
 
@@ -465,6 +484,142 @@ html.dark .km-bar-unlimited {
 }
 .km-no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* ─── Right-Side Local Theme Settings Drawer (<dialog>) ─────────────────── */
+:root {
+  --km-drawer-backdrop: rgb(2 6 23 / 0.36);
+}
+
+html.dark {
+  --km-drawer-backdrop: rgb(2 6 23 / 0.58);
+}
+
+.km-settings-drawer {
+  inset: 0 0 0 auto;
+  width: min(420px, 92dvw);
+  height: 100%;
+  max-width: none;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: var(--surface-glass-strong);
+  color: var(--fg);
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  box-shadow: -12px 0 40px -12px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+}
+
+html.dark .km-settings-drawer {
+  border-left-color: var(--border-strong);
+  box-shadow: -16px 0 48px -12px rgba(0, 0, 0, 0.6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .km-settings-drawer {
+    transform: translateX(100%);
+  }
+}
+
+.km-settings-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.km-settings-drawer:modal {
+  overscroll-behavior: contain;
+}
+
+.km-settings-drawer[open]:not([data-closing]) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateX(0);
+
+    @starting-style {
+      transform: translateX(100%);
+    }
+  }
+}
+
+.km-settings-drawer::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(2 6 23 / 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+.km-settings-drawer[open]:not([data-closing])::backdrop {
+  background-color: var(--km-drawer-backdrop);
+  backdrop-filter: blur(4px);
+
+  @starting-style {
+    background-color: rgb(2 6 23 / 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+/* ─── Accessible Switch Control ─────────────────────────────────────────── */
+.km-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background: var(--track);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.km-switch::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-pill);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.km-switch:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.km-switch:checked::before {
+  background: var(--accent-fg);
+  transform: translateX(18px);
+}
+
+.km-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

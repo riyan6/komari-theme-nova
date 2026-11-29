@@ -225,7 +225,7 @@ export const StatusHero: React.FC<StatusHeroProps> = ({
                       }
                       className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded px-1 py-0.5 transition-colors ${
                         isActive
-                          ? "bg-[var(--track)] font-semibold text-[var(--fg)]"
+                          ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
                           : "hover:text-[var(--fg)]"
                       }`}
                     >

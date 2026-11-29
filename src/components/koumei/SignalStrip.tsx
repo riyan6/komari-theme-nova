@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import {
   LOSS_ALERT,
@@ -22,11 +22,26 @@ export interface SignalStripProps {
   p50Ms?: number | null;
   mode?: "latency" | "loss";
   zeroLossColor?: string;
+  minBarWidth?: number;
   height?: number;
   gap?: number;
   radius?: number;
   displayRangeHours?: number;
   className?: string;
+}
+
+function computeVisibleCount(
+  containerWidth: number,
+  totalBuckets: number,
+  minBarWidth: number,
+  gap: number,
+): number {
+  if (totalBuckets <= 0) return 0;
+  if (!Number.isFinite(containerWidth) || containerWidth <= 0) {
+    return totalBuckets;
+  }
+  const fit = Math.floor((containerWidth + gap) / (minBarWidth + gap));
+  return Math.max(1, Math.min(totalBuckets, fit));
 }
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -47,6 +62,7 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
   p50Ms,
   mode = "latency",
   zeroLossColor = "var(--signal-zero-loss)",
+  minBarWidth,
   height = 14,
   gap = 2,
   radius = 3,
@@ -54,7 +70,49 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
   className,
 }) => {
   const text = useKoumeiText();
+  const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [visibleCount, setVisibleCount] = useState<number>(buckets.length);
+
+  const effectiveMinBarWidth =
+    typeof minBarWidth === "number" &&
+    Number.isFinite(minBarWidth) &&
+    minBarWidth > 0
+      ? minBarWidth
+      : 0;
+
+  useLayoutEffect(() => {
+    if (effectiveMinBarWidth <= 0) {
+      setVisibleCount(buckets.length);
+      return;
+    }
+
+    const el = containerRef.current;
+    if (!el) return;
+
+    const update = (width: number) => {
+      const nextCount = computeVisibleCount(
+        width,
+        buckets.length,
+        effectiveMinBarWidth,
+        gap,
+      );
+      setVisibleCount((prev) => (prev === nextCount ? prev : nextCount));
+    };
+
+    update(el.clientWidth);
+
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      update(entry ? entry.contentRect.width || el.clientWidth : el.clientWidth);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [buckets.length, effectiveMinBarWidth, gap]);
 
   const effectiveP50 = useMemo(() => {
     if (typeof p50Ms === "number" && Number.isFinite(p50Ms) && p50Ms > 0) {
@@ -72,10 +130,18 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
     return computeMedian(validAvgs);
   }, [buckets, p50Ms]);
 
+  const visibleBuckets = useMemo(() => {
+    if (effectiveMinBarWidth > 0 && visibleCount < buckets.length) {
+      return buckets.slice(-visibleCount);
+    }
+    return buckets;
+  }, [buckets, effectiveMinBarWidth, visibleCount]);
+
   if (buckets.length === 0) return null;
 
-  const activeBucket = hoveredIdx !== null ? buckets[hoveredIdx] : null;
-  const total = buckets.length;
+  const total = visibleBuckets.length;
+  const activeBucket =
+    hoveredIdx !== null && hoveredIdx < total ? visibleBuckets[hoveredIdx] : null;
   const anchorRight = hoveredIdx !== null && hoveredIdx > total * 0.65;
   const anchorLeft = hoveredIdx !== null && hoveredIdx < total * 0.35;
 
@@ -114,6 +180,7 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
 
   return (
     <div
+      ref={containerRef}
       className={cn("relative w-full select-none", className)}
       onMouseLeave={() => setHoveredIdx(null)}
     >
@@ -125,7 +192,7 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
           gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`,
         }}
       >
-        {buckets.map((bucket, idx) => {
+        {visibleBuckets.map((bucket, idx) => {
           const color =
             mode === "loss"
               ? getLossRatioBucketColor(
@@ -148,13 +215,16 @@ export const SignalStrip: React.FC<SignalStripProps> = ({
               className="flex h-full w-full items-center"
             >
               <span
-                className="block w-full transition-[transform,opacity] duration-100"
+                className={cn(
+                  "block w-full",
+                  hoveredIdx !== null && "transition-[transform,opacity] duration-100",
+                )}
                 style={{
                   height,
                   borderRadius: `${radius}px`,
                   backgroundColor: color,
                   transform: isActive ? `scaleY(${hoverScaleY})` : undefined,
-                  opacity: hoveredIdx !== null && !isActive ? 0.72 : 1,
+                  opacity: hoveredIdx !== null && !isActive ? 0.72 : undefined,
                 }}
               />
             </span>

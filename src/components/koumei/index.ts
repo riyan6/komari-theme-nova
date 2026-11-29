@@ -13,3 +13,4 @@ export { RingGauge } from "./RingGauge";
 export { SignalStrip, type SignalBucket } from "./SignalStrip";
 export { AreaMini, DualSparkline } from "./Sparkline";
 export { StatusDot } from "./StatusDot";
+export { ThemeSettingsDrawer } from "./ThemeSettingsDrawer";

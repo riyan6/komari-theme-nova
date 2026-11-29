@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StatusHero } from "@/components/status/StatusHero";
 import {
@@ -14,6 +14,7 @@ import { usePublicInfo } from "@/contexts/PublicInfoContext";
 import { useNoiseProbe } from "@/hooks/useNoiseProbe";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useCnyRates } from "@/hooks/useExchangeRates";
+import { VIEW_MODE_STORAGE_KEY } from "@/lib/theme-config";
 import {
   UNGROUPED_KEY,
   isNodeExpiringSoon,
@@ -21,8 +22,6 @@ import {
   useFleetMetrics,
   useFleetPingPreview,
 } from "@/hooks/useFleetMetrics";
-
-const VIEW_MODE_STORAGE_KEY = "statusViewMode";
 
 const readStoredViewMode = (): StatusViewMode | null => {
   if (typeof window === "undefined") return null;
@@ -48,7 +47,7 @@ const resolveDefaultViewMode = (value: unknown): StatusViewMode => {
 
 const Index: React.FC = () => {
   const { t } = useTranslation();
-  const { publicInfo } = usePublicInfo();
+  const { themeSettings, localThemeSettings } = usePublicInfo();
   const { nodes, isLoading } = useNoiseProbe();
   const cnyRates = useCnyRates();
 
@@ -65,12 +64,20 @@ const Index: React.FC = () => {
   const [userViewMode, setUserViewMode] = useState<StatusViewMode | null>(
     readStoredViewMode,
   );
+  const prevLocalDefaultViewRef = useRef(localThemeSettings.defaultView);
+
+  useEffect(() => {
+    if (prevLocalDefaultViewRef.current !== localThemeSettings.defaultView) {
+      prevLocalDefaultViewRef.current = localThemeSettings.defaultView;
+      setUserViewMode(null);
+    }
+  }, [localThemeSettings.defaultView]);
 
   const fleet = useFleetMetrics(nodes, cnyRates);
   const pingPreviewMap = useFleetPingPreview(nodes);
 
   const viewMode: StatusViewMode =
-    userViewMode ?? resolveDefaultViewMode(publicInfo?.theme_settings?.defaultView);
+    userViewMode ?? resolveDefaultViewMode(themeSettings.defaultView);
 
   const handleViewModeChange = useCallback((mode: StatusViewMode) => {
     setUserViewMode(mode);

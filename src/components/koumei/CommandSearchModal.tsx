@@ -159,7 +159,7 @@ export const CommandSearchModal: React.FC<CommandSearchModalProps> = ({
                       onClick={() => handleSelect(node.uuid)}
                       className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 py-2.5 text-left transition-colors ${
                         isActive
-                          ? "bg-[var(--c-cpu-50)]"
+                          ? "bg-[var(--accent-soft)]"
                           : "hover:bg-[var(--row-hover)]"
                       }`}
                     >

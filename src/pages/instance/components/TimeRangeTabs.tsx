@@ -63,7 +63,7 @@ const TimeRangeTabs = ({
                 <motion.span
                   layoutId={reducedMotion ? undefined : "koumei-time-pill"}
                   transition={{ type: "spring", stiffness: 450, damping: 34 }}
-                  className="absolute inset-0 rounded-[10px] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
+                  className="absolute inset-0 rounded-[10px] border border-[var(--accent-soft-border)] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
                 />
               )}
               {isCustomBtn && <Calendar size={12} className="relative z-10" />}
@@ -138,7 +138,7 @@ const TimeRangeTabs = ({
                 onApplyCustomRange?.();
                 setCustomPanelOpen(false);
               }}
-              className="h-7 cursor-pointer rounded-[10px] bg-[var(--accent)] px-3 text-[12px] font-semibold text-white"
+              className="h-7 cursor-pointer rounded-[10px] bg-[var(--accent)] px-3 text-[12px] font-semibold text-[var(--accent-fg)]"
             >
               {text.apply}
             </button>

@@ -89,7 +89,7 @@ export const ServerTableView: React.FC<ServerTableViewProps> = ({
           align === "right" ? "justify-end" : "justify-start"
         } ${
           active
-            ? "text-[var(--fg)]"
+            ? "font-semibold text-[var(--accent-text)]"
             : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
         }`}
       >
@@ -105,7 +105,7 @@ export const ServerTableView: React.FC<ServerTableViewProps> = ({
   };
 
   return (
-    <div className="km-glass overflow-hidden">
+    <div className="km-card overflow-hidden">
       <div className="w-full overflow-x-auto">
         <table className="w-full min-w-[1040px] border-collapse">
           <thead className="sticky top-0 z-10 bg-[var(--surface-glass-strong)] backdrop-blur-md">

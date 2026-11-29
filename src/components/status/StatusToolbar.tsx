@@ -206,7 +206,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
         onClick={() => onSelectGroup("all")}
         className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-[12px] transition-colors ${
           selectedGroup === "all"
-            ? "font-semibold text-[var(--fg)]"
+            ? "font-semibold text-[var(--accent-text)]"
             : "font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
         }`}
       >
@@ -214,7 +214,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
           <motion.span
             layoutId={reducedMotion ? undefined : "koumei-group-chip"}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="absolute inset-0 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
+            className="absolute inset-0 rounded-[10px] border border-[var(--accent-soft-border)] bg-[var(--accent-soft)] shadow-[var(--shadow-pill)]"
           />
         )}
         <span className="relative z-10">{t("common.all")}</span>
@@ -231,7 +231,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
             onClick={() => onSelectGroup(isSelected ? "all" : group.key)}
             className={`relative inline-flex h-8 shrink-0 cursor-pointer items-center rounded-[10px] px-2.5 text-[12px] transition-colors ${
               isSelected
-                ? "font-semibold text-[var(--fg)]"
+                ? "font-semibold text-[var(--accent-text)]"
                 : "font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
             }`}
           >
@@ -239,7 +239,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
               <motion.span
                 layoutId={reducedMotion ? undefined : "koumei-group-chip"}
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
+                className="absolute inset-0 rounded-[10px] border border-[var(--accent-soft-border)] bg-[var(--accent-soft)] shadow-[var(--shadow-pill)]"
               />
             )}
             <span className="relative z-10">{label}</span>
@@ -277,7 +277,13 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
       </div>
 
       {/* Sort Select + Direction */}
-      <div className="inline-flex h-8 items-center rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)]/80">
+      <div
+        className={`inline-flex h-8 items-center rounded-[10px] border bg-[var(--surface-solid)]/80 transition-colors ${
+          sortKey !== "default"
+            ? "border-[var(--accent-soft-border)]"
+            : "border-[var(--border)]"
+        }`}
+      >
         <select
           value={sortKey}
           onChange={(e) => onSelectSortKey(e.target.value as StatusSortKey)}
@@ -298,10 +304,10 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
           type="button"
           onClick={onToggleSortDir}
           disabled={sortKey === "default"}
-          className={`flex h-full w-8 items-center justify-center border-l border-[var(--border)] text-[var(--fg-muted)] transition-colors ${
+          className={`flex h-full w-8 items-center justify-center border-l border-[var(--border)] transition-colors ${
             sortKey === "default"
-              ? "cursor-not-allowed opacity-35"
-              : "cursor-pointer hover:text-[var(--fg)]"
+              ? "cursor-not-allowed text-[var(--fg-muted)] opacity-35"
+              : "cursor-pointer text-[var(--accent-text)] hover:brightness-95"
           }`}
           title={sortDir === "desc" ? text.sortDesc : text.sortAsc}
           aria-label={sortDir === "desc" ? text.sortDesc : text.sortAsc}
@@ -319,17 +325,17 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
               key={mode.key}
               type="button"
               onClick={() => setViewMode(mode.key)}
-              className={`relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-medium transition-colors ${
+              className={`relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[8px] px-2.5 text-[12px] transition-colors ${
                 active
-                  ? "text-[var(--fg)]"
-                  : "text-[var(--fg-muted)] hover:text-[var(--fg)]"
+                  ? "font-semibold text-[var(--accent-text)]"
+                  : "font-medium text-[var(--fg-muted)] hover:text-[var(--fg)]"
               }`}
             >
               {active && (
                 <motion.span
                   layoutId={reducedMotion ? undefined : "koumei-view-pill"}
                   transition={{ type: "spring", stiffness: 450, damping: 34 }}
-                  className="absolute inset-0 rounded-[8px] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
+                  className="absolute inset-0 rounded-[8px] border border-[var(--accent-soft-border)] bg-[var(--surface-solid)] shadow-[var(--shadow-pill)]"
                 />
               )}
               <span className="relative z-10">{mode.icon}</span>

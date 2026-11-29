@@ -222,7 +222,7 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
             }}
             tabIndex={0}
             role="button"
-            className={`group km-glass km-glass-hover flex min-w-0 cursor-pointer flex-col gap-2 !rounded-[16px] p-4 focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
+            className={`group km-card km-glass-hover flex min-w-0 cursor-pointer flex-col gap-2 !rounded-[16px] p-4 focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${
               !node.online
                 ? "border-t-2 border-t-[var(--c-danger)] border-[var(--c-danger)]/20 bg-[color-mix(in_oklab,var(--c-danger)_2.5%,var(--surface-solid))]"
                 : ""
@@ -388,6 +388,7 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                           <SignalStrip
                             buckets={target.buckets20}
                             p50Ms={target.p50Ms}
+                            minBarWidth={8}
                             height={6}
                             gap={1}
                             radius={1.5}
