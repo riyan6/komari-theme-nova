@@ -411,6 +411,7 @@
     "topCpu": "平均 CPU 使用率ランキング",
     "topMem": "平均メモリ使用率ランキング",
     "topTraffic": "トラフィック消費トップ5",
+    "peak24h": "24時間のピーク",
     "traffic24h": "直近24時間のトラフィック",
     "trafficChartAria": "直近24時間のトラフィックチャート。アップロード/ダウンロードレートと累計トラフィックを表示",
     "unstableLatency": "最も不安定なレイテンシ",
@@ -1664,6 +1665,9 @@
     "zip_files_only": ".zip形式のみサポート"
   },
   "time": {
+    "compactDays": "{{count}}日",
+    "compactHours": "{{count}}時間",
+    "compactMinutes": "{{count}}分",
     "ago": "前",
     "minute": "分",
     "second": "秒"

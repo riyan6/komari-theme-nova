@@ -336,7 +336,6 @@ html.dark[data-accent="amber"] {
   --color-border: var(--border);
   --color-input: var(--border-strong);
   --color-ring: var(--accent);
-  --font-sans: var(--font-body);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-mono: var(--font-body);

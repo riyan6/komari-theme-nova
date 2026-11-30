@@ -507,6 +507,7 @@
     "trafficChartAria": "Last 24h traffic chart, showing upload and download rate and cumulative traffic",
     "onlineRateAria": "{{percent}}% of servers online",
     "offlineListAria": "Offline servers",
+    "peak24h": "24h Peak",
     "traffic24h": "Last 24h traffic",
     "uploadRate": "Upload rate",
     "downloadRate": "Download rate",
@@ -1673,6 +1674,9 @@
     "zip_files_only": "Only .zip files are supported"
   },
   "time": {
+    "compactDays": "{{count}}d",
+    "compactHours": "{{count}}h",
+    "compactMinutes": "{{count}}m",
     "ago": "Ago",
     "minute": "Minute",
     "second": "Second"

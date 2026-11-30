@@ -411,6 +411,7 @@
     "topCpu": "Peringkat penggunaan CPU",
     "topMem": "Peringkat penggunaan memori",
     "topTraffic": "Top 5 konsumsi lalu lintas",
+    "peak24h": "Puncak 24 jam",
     "traffic24h": "Lalu lintas 24 jam terakhir",
     "trafficChartAria": "Grafik lalu lintas 24 jam terakhir, menampilkan kecepatan unggah/unduh dan lalu lintas kumulatif",
     "unstableLatency": "Latensi paling tidak stabil",
@@ -1664,6 +1665,9 @@
     "zip_files_only": "Hanya file .zip yang didukung"
   },
   "time": {
+    "compactDays": "{{count}} hr",
+    "compactHours": "{{count}} jam",
+    "compactMinutes": "{{count}} mnt",
     "ago": "yang lalu",
     "minute": "Menit",
     "second": "Detik"

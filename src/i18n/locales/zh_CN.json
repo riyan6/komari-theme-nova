@@ -420,6 +420,7 @@
     "topCpu": "平均 CPU 占用排行",
     "topMem": "平均内存占用百分比排行",
     "topTraffic": "流量消耗 Top 5",
+    "peak24h": "24小时峰值",
     "traffic24h": "最近24小时流量",
     "trafficChartAria": "最近24小时流量图，显示上传/下载速率与累计流量",
     "unstableLatency": "延迟最不稳定",
@@ -1739,6 +1740,9 @@
     "zip_files_only": "仅支持 .zip 格式"
   },
   "time": {
+    "compactDays": "{{count}}天",
+    "compactHours": "{{count}}小时",
+    "compactMinutes": "{{count}}分钟",
     "ago": "前",
     "minute": "分钟",
     "second": "秒"

@@ -18,8 +18,8 @@ import {
   formatCompactSpeed,
   formatOfflineDuration,
   formatRegionCode,
-  formatUptimeCompact,
 } from "@/utils/statusFormat";
+import { formatUptime } from "@/utils/unitHelper";
 
 interface ServerTableViewProps {
   nodes: ProbeNode[];
@@ -330,7 +330,7 @@ export const ServerTableView: React.FC<ServerTableViewProps> = ({
                   {/* Uptime */}
                   <td className="pl-3 pr-4 text-right align-middle">
                     <span className="km-num whitespace-nowrap text-[12px] text-[var(--fg-muted)]">
-                      {node.online ? formatUptimeCompact(node.uptime) : "—"}
+                      {node.online ? formatUptime(node.uptime, t) : "—"}
                     </span>
                   </td>
                 </tr>

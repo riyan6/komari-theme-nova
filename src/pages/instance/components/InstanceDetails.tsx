@@ -239,7 +239,7 @@ export const InstanceDetails: React.FC<InstanceDetailsProps> = ({
           />
           <DetailRow
             icon={<ArrowDown size={14} />}
-            label={`${text.peak24h} ↓`}
+            label={`${t("dashboard.peak24h")} ↓`}
             value={
               <span className="km-num text-[var(--c-down-600)]">
                 {peak24h.down !== null
@@ -252,7 +252,7 @@ export const InstanceDetails: React.FC<InstanceDetailsProps> = ({
           />
           <DetailRow
             icon={<ArrowUp size={14} />}
-            label={`${text.peak24h} ↑`}
+            label={`${t("dashboard.peak24h")} ↑`}
             value={
               <span className="km-num text-[var(--c-up-600)]">
                 {peak24h.up !== null
@@ -284,18 +284,15 @@ export const InstanceDetails: React.FC<InstanceDetailsProps> = ({
 
           <RingGauge
             value={cycleRatioPct}
-            size={52}
             stroke={5.5}
             color={cycleColor}
             disableThresholds
             center={
-              <span className="km-num text-[13px] font-bold text-[var(--fg)]">
+              <span className="km-num whitespace-nowrap text-[13px] font-bold text-[var(--fg)]">
                 {node.daysLeft !== null
-                  ? node.daysLeft <= 0
-                    ? "0d"
-                    : node.daysLeft > 36500
-                      ? "∞"
-                      : `${node.daysLeft}d`
+                  ? node.daysLeft > 36500
+                    ? "∞"
+                    : t("time.compactDays", { count: Math.max(0, node.daysLeft) })
                   : node.billingCycle === -1 || node.price === -1
                     ? "∞"
                     : "—"}

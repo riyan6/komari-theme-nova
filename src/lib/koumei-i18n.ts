@@ -45,7 +45,6 @@ export interface KoumeiTexts {
   nodePrice: string;
   monthlyAvg: string;
   remainingTime: string;
-  peak24h: string;
   cumulative: string;
   hardware: string;
   systemNetwork: string;
@@ -136,7 +135,6 @@ const ZH_TEXTS: KoumeiTexts = {
   nodePrice: "节点价格",
   monthlyAvg: "月均支出",
   remainingTime: "剩余时间",
-  peak24h: "24h 峰值",
   cumulative: "累计",
   hardware: "硬件",
   systemNetwork: "系统与网络",
@@ -231,7 +229,6 @@ const EN_TEXTS: KoumeiTexts = {
   nodePrice: "Node Price",
   monthlyAvg: "Monthly Avg",
   remainingTime: "Remaining Time",
-  peak24h: "24h Peak",
   cumulative: "Cumulative",
   hardware: "Hardware",
   systemNetwork: "System & Network",

@@ -55,21 +55,6 @@ export function formatCompactBytes(bytes: number): string {
   return `${fmt(bytes / 1024 ** 4)}T`
 }
 
-export function formatUptimeCompact(seconds: number): string {
-  if (!seconds || seconds <= 0 || isNaN(seconds)) return '0m'
-  const days = Math.floor(seconds / 86400)
-  const hours = Math.floor((seconds % 86400) / 3600)
-  const minutes = Math.floor((seconds % 3600) / 60)
-
-  if (days > 0) {
-    return `${days}d ${hours}h ${minutes}m`
-  }
-  if (hours > 0) {
-    return `${hours}h ${minutes}m`
-  }
-  return `${minutes}m`
-}
-
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
 export function formatTzOffset(date: Date = new Date()): string {

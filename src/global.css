@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-current-sans);
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @layer base {

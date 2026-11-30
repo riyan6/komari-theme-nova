@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Menu, Moon, Search, Settings, Sun, X } from "lucide-react";
+import { ArrowUpRight, Command, Menu, Moon, Search, Settings, Sun, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { usePublicInfo } from "@/contexts/PublicInfoContext";
 import { ThemeContext } from "@/contexts/ThemeContext";
@@ -110,7 +110,10 @@ const NavBar: React.FC = () => {
               className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface-solid)]/80 px-2.5 text-[12px] text-[var(--fg-muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-solid)] hover:text-[var(--fg)]"
             >
               <Search size={13} className="shrink-0" />
-              <kbd className="km-num text-[11px] font-medium">⌘K</kbd>
+              <kbd className="inline-flex items-center gap-0.5 font-sans font-medium">
+                <Command size="1em" aria-hidden="true" />
+                K
+              </kbd>
             </button>
 
             {/* Language Switch */}

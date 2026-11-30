@@ -91,20 +91,16 @@ export function formatBytes(bytes: number): string {
   }
 }
 
-/** 紧凑格式运行时间："122d 17h 53m"（不足 1 天显示 "17h 53m"，不显示秒） */
-export function formatUptime(seconds: number, _t?: TFunction): string {
-  void _t;
-  if (!seconds || seconds <= 0 || !Number.isFinite(seconds)) return "0m";
-  const d = Math.floor(seconds / 86400);
-  const h = Math.floor((seconds % 86400) / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (d > 0) {
-    return `${d}d ${h}h ${m}m`;
-  }
-  if (h > 0) {
-    return `${h}h ${m}m`;
-  }
-  return `${m}m`;
+/** 按当前语言显示运行时间，精确到分钟，省略开头为零的天和小时。 */
+export function formatUptime(seconds: number, t: TFunction): string {
+  const totalMinutes = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds / 60)) : 0;
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor(totalMinutes / 60) % 24;
+  const parts: string[] = [];
+  if (days > 0) parts.push(t("time.compactDays", { count: days }));
+  if (days > 0 || hours > 0) parts.push(t("time.compactHours", { count: hours }));
+  parts.push(t("time.compactMinutes", { count: totalMinutes % 60 }));
+  return parts.join(" ");
 }
 
 /** 速率格式化（字节/秒）：B、KB 不带小数，GB 以上 1 位小数，数值 ≥100 时不带小数 */
