@@ -3,13 +3,12 @@ import {
   CartesianGrid,
   Line,
   LineChart,
-  ReferenceArea,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { Activity, Check } from "lucide-react";
+import { Activity } from "lucide-react";
 import {
   LossBadge,
   RechartsGlassTooltip,
@@ -93,7 +92,6 @@ export const PingSection: React.FC<PingSectionProps> = ({
         lossPercent: stableMatch?.lossPercent ?? null,
         latestMs: stableMatch?.latestMs ?? null,
         buckets: stableMatch?.buckets ?? [],
-        lossBands: stableMatch?.lossBands ?? [],
       };
     });
   }, [metricSeries, pingStatsMap, uuid, view.series]);
@@ -110,28 +108,6 @@ export const PingSection: React.FC<PingSectionProps> = ({
 
   const activeHoverKey =
     hoveredKey !== null && visibleKeySet.has(hoveredKey) ? hoveredKey : null;
-
-  const rowTimeSet = useMemo(
-    () => new Set(view.rows.map((r) => String(r.time))),
-    [view.rows],
-  );
-
-  const visibleLossBands = useMemo(() => {
-    const bands: Array<{ x1: string; x2: string; key: string }> = [];
-    for (const target of computedTargets) {
-      if (!visibleKeySet.has(target.series.stableKey)) continue;
-      for (const band of target.lossBands) {
-        if (rowTimeSet.has(band.startIso) && rowTimeSet.has(band.endIso)) {
-          bands.push({
-            x1: band.startIso,
-            x2: band.endIso,
-            key: `${target.series.stableKey}:${band.startIso}:${band.endIso}`,
-          });
-        }
-      }
-    }
-    return bands.slice(0, 40);
-  }, [computedTargets, rowTimeSet, visibleKeySet]);
 
   const xTicks = useMemo(
     () => xTicksForRows(view.rows, maxTimeTicks),
@@ -252,18 +228,6 @@ export const PingSection: React.FC<PingSectionProps> = ({
                       />
                     ))}
 
-                    {visibleLossBands.map((band) => (
-                      <ReferenceArea
-                        key={band.key}
-                        yAxisId="left"
-                        x1={band.x1}
-                        x2={band.x2}
-                        fill="#EF4444"
-                        fillOpacity={0.1}
-                        ifOverflow="extendDomain"
-                      />
-                    ))}
-
                     <Tooltip
                       cursor={{
                         stroke: "var(--border-strong)",
@@ -320,13 +284,13 @@ export const PingSection: React.FC<PingSectionProps> = ({
             </div>
           </div>
 
-          <div className="km-glass mt-3 rounded-[20px] p-4 sm:p-5 md:mt-4">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 text-[13px] text-[var(--fg-muted)] md:hidden">
+          <div className="km-glass mt-3 overflow-hidden rounded-[20px] md:mt-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3.5 pb-1.5 text-[13px] text-[var(--fg-muted)] sm:px-5 md:hidden">
               <span>{text.lossDistribution}</span>
               <span>{text.recentRangeLabel(displayRangeHours)}</span>
             </div>
             <div
-              className={`grid ${TARGET_COLUMNS} items-center gap-x-2.5 border-b border-[var(--border)] pb-2.5 text-[13px] font-medium text-[var(--fg-muted)]`}
+              className={`grid ${TARGET_COLUMNS} items-center gap-x-2.5 border-b border-[var(--border)] px-4 pt-1.5 pb-2.5 text-[13px] font-medium text-[var(--fg-muted)] sm:px-5 md:py-3`}
             >
               <span>{text.targetHeader}</span>
               <span className="hidden truncate md:block">
@@ -375,28 +339,21 @@ export const PingSection: React.FC<PingSectionProps> = ({
                       prev === target.series.stableKey ? null : prev,
                     )
                   }
-                  className={`-mx-1.5 grid ${TARGET_COLUMNS} cursor-pointer items-center gap-x-2.5 gap-y-2 rounded-[12px] border-b border-[var(--border)] px-1.5 py-2.5 last:border-b-0 transition-colors hover:bg-[var(--row-hover)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] md:min-h-12 md:py-0`}
+                  className={`grid ${TARGET_COLUMNS} cursor-pointer items-center gap-x-2.5 gap-y-2 border-b border-[var(--border)] px-4 py-2.5 last:border-b-0 transition-[background-color,opacity] hover:bg-[var(--row-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-5 md:min-h-12 md:py-0 ${isVisible ? "" : "opacity-45 hover:opacity-75"}`}
                 >
-                  {/* Target Checkbox + Name */}
+                  {/* Target Color Indicator + Name */}
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span
                       aria-hidden="true"
-                      className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border transition-colors"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full border-[1.5px] border-solid transition-[background-color,box-shadow]"
                       style={{
                         borderColor: target.color,
-                        backgroundColor: isVisible
-                          ? target.color
-                          : "transparent",
+                        backgroundColor: isVisible ? target.color : "transparent",
+                        boxShadow: isVisible
+                          ? `0 0 0 3px color-mix(in oklab, ${target.color} 18%, transparent)`
+                          : "none",
                       }}
-                    >
-                      {isVisible && (
-                        <Check
-                          size={9}
-                          strokeWidth={3}
-                          className="text-white"
-                        />
-                      )}
-                    </span>
+                    />
                     <span
                       title={target.series.label}
                       className={`truncate text-[14px] font-semibold ${isVisible ? "text-[var(--fg)]" : "text-[var(--fg-muted)]"}`}

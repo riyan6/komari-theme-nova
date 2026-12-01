@@ -100,7 +100,10 @@ export const InstanceTopBar: React.FC<InstanceTopBarProps> = ({
   }, [switcherOpen]);
 
   return (
-    <header className="relative z-30 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+    <header
+      data-km-instance-topbar=""
+      className="relative z-30 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2"
+    >
       <div className="flex min-w-0 grow basis-48 items-center gap-2 sm:gap-3">
         <Link
           to="/"

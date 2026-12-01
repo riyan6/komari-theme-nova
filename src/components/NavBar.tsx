@@ -1,29 +1,53 @@
-import React, { useContext, useEffect, useId, useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useContext, useEffect, useId, useMemo, useState } from "react";
+import { Link, useMatch } from "react-router-dom";
 import { ArrowUpRight, Command, Menu, Moon, Search, Settings, Sun, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { usePublicInfo } from "@/contexts/PublicInfoContext";
+import { useNodeList } from "@/contexts/NodeListContext";
+import { useLiveData } from "@/contexts/LiveDataContext";
 import { ThemeContext } from "@/contexts/ThemeContext";
 import { useSystemTheme } from "@/hooks/useSystemTheme";
 import { writeLanguageCookie } from "@/utils/language";
 import { useKoumeiText } from "@/lib/koumei-i18n";
 import { CommandSearchModal } from "@/components/koumei/CommandSearchModal";
 import { ThemeSettingsDrawer } from "@/components/koumei/ThemeSettingsDrawer";
+import { RegionFlag } from "@/components/status/NodeBadges";
+import { StatusDot } from "@/components/koumei/StatusDot";
+
+const DockedInstanceStatusDot: React.FC<{ uuid: string }> = ({ uuid }) => {
+  const { live_data } = useLiveData();
+  const isOnline = Boolean(live_data?.data?.online?.includes(uuid));
+  return <StatusDot status={isOnline ? "online" : "offline"} size={6} />;
+};
 
 const NavBar: React.FC = () => {
   const { t, i18n } = useTranslation();
   const text = useKoumeiText();
+  const reducedMotion = useReducedMotion();
   const { publicInfo, localThemeSettings } = usePublicInfo();
+  const { nodeList } = useNodeList();
   const { appearance, setAppearance } = useContext(ThemeContext);
   const resolvedTheme = useSystemTheme(appearance);
+  const instanceMatch = useMatch("/instance/:uuid");
+  const instanceUuid = instanceMatch?.params.uuid ?? null;
 
   const [scrolled, setScrolled] = useState(false);
+  const [instanceScrolledPast, setInstanceScrolledPast] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const settingsDrawerId = useId();
   const hasLocalOverrides = Object.keys(localThemeSettings).length > 0;
+
+  const activeInstanceNode = useMemo(
+    () =>
+      instanceUuid
+        ? (nodeList?.find((item) => item.uuid === instanceUuid) ?? null)
+        : null,
+    [instanceUuid, nodeList],
+  );
 
   const currentLang = i18n.language?.toLowerCase() || "";
   const isZh = currentLang.startsWith("zh");
@@ -38,6 +62,39 @@ const NavBar: React.FC = () => {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  useEffect(() => {
+    if (!instanceUuid) {
+      setInstanceScrolledPast(false);
+      return;
+    }
+
+    const updateDocked = () => {
+      const topBarEl = document.querySelector("[data-km-instance-topbar]");
+      if (topBarEl) {
+        setInstanceScrolledPast(topBarEl.getBoundingClientRect().bottom <= 78);
+      } else {
+        setInstanceScrolledPast(window.scrollY > 72);
+      }
+    };
+
+    updateDocked();
+    window.addEventListener("scroll", updateDocked, { passive: true });
+    window.addEventListener("resize", updateDocked, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", updateDocked);
+      window.removeEventListener("resize", updateDocked);
+    };
+  }, [instanceUuid]);
+
+  const showDockedInstance = Boolean(activeInstanceNode) && instanceScrolledPast;
+
+  const handleScrollToTop = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+  };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -71,33 +128,80 @@ const NavBar: React.FC = () => {
               : ""
           }`}
         >
-          {/* Left: Site Avatar + Brand Name */}
-          <Link
-            to="/"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex min-w-0 items-center gap-2.5 text-[var(--fg)] transition-opacity hover:opacity-85"
-          >
-            {!avatarFailed ? (
-              <img
-                src="/assets/pwa-icon.webp"
-                alt={siteName}
-                width={28}
-                height={28}
-                onError={() => setAvatarFailed(true)}
-                className="h-7 w-7 shrink-0 rounded-full border border-[var(--border)] object-cover"
-              />
-            ) : (
+          {/* Left: Site Avatar + Brand Name + Docked Instance Pill */}
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+            <Link
+              to="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex min-w-0 items-center gap-2.5 text-[var(--fg)] transition-opacity hover:opacity-85 ${
+                showDockedInstance ? "shrink-0" : ""
+              }`}
+            >
+              {!avatarFailed ? (
+                <img
+                  src="/assets/pwa-icon.webp"
+                  alt={siteName}
+                  width={28}
+                  height={28}
+                  onError={() => setAvatarFailed(true)}
+                  className="h-7 w-7 shrink-0 rounded-full border border-[var(--border)] object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[12px] font-bold text-[var(--accent-fg)]"
+                >
+                  {initialChar}
+                </span>
+              )}
               <span
-                aria-hidden="true"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[12px] font-bold text-[var(--accent-fg)]"
+                className={`truncate text-[16px] font-semibold tracking-[-0.015em] ${
+                  showDockedInstance
+                    ? "hidden lg:inline lg:max-w-[200px] xl:max-w-[260px]"
+                    : ""
+                }`}
               >
-                {initialChar}
+                {siteName}
               </span>
-            )}
-            <span className="truncate text-[16px] font-semibold tracking-[-0.015em]">
-              {siteName}
-            </span>
-          </Link>
+            </Link>
+
+            <AnimatePresence initial={false}>
+              {showDockedInstance && activeInstanceNode && (
+                <motion.div
+                  key={activeInstanceNode.uuid}
+                  initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                  transition={{
+                    duration: reducedMotion ? 0 : 0.18,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="flex min-w-0 items-center gap-2.5 sm:gap-3"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-px shrink-0 bg-[var(--border-strong)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleScrollToTop}
+                    title={text.backToTop}
+                    aria-label={`${activeInstanceNode.name} (${text.backToTop})`}
+                    className="inline-flex min-w-0 cursor-pointer items-center gap-2 rounded-[8px] py-1 text-left transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                  >
+                    <RegionFlag
+                      region={activeInstanceNode.region}
+                      className="!h-[14px] !w-[20px] !rounded-[3px]"
+                    />
+                    <span className="max-w-[150px] truncate text-[15px] font-semibold tracking-[-0.015em] text-[var(--fg)] sm:max-w-[240px] xl:max-w-[320px]">
+                      {activeInstanceNode.name}
+                    </span>
+                    <DockedInstanceStatusDot uuid={activeInstanceNode.uuid} />
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
           {/* Right: Desktop Controls */}
           <div className="hidden md:flex items-center gap-2 shrink-0">

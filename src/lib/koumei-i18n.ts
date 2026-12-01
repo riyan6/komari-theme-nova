@@ -89,6 +89,7 @@ export interface KoumeiTexts {
   sortDesc: string;
   sortAsc: string;
   ipStack: string;
+  backToTop: string;
 }
 
 const ZH_TEXTS: KoumeiTexts = {
@@ -183,6 +184,7 @@ const ZH_TEXTS: KoumeiTexts = {
   sortDesc: "降序",
   sortAsc: "升序",
   ipStack: "IP 协议栈",
+  backToTop: "回到顶部",
 };
 
 const EN_TEXTS: KoumeiTexts = {
@@ -277,6 +279,7 @@ const EN_TEXTS: KoumeiTexts = {
   sortDesc: "Descending",
   sortAsc: "Ascending",
   ipStack: "IP Stack",
+  backToTop: "Back to top",
 };
 
 export function useKoumeiText(): KoumeiTexts {
