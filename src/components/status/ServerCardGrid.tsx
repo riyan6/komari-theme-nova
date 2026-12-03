@@ -13,7 +13,6 @@ import type { NodePingPreview } from "@/hooks/useFleetMetrics";
 import { useKoumeiText } from "@/lib/koumei-i18n";
 import {
   METRIC_CSS_VARS,
-  formatShortIspName,
   resolveThresholdColor,
   type MetricColorKey,
 } from "@/lib/koumei-tokens";
@@ -163,14 +162,6 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
         const pingPreview = node.online
           ? pingPreviewMap.get(node.uuid)
           : undefined;
-        const hasAnyLoss = Boolean(
-          pingPreview?.targets.some(
-            (target) =>
-              typeof target.lossPercent === "number" &&
-              Number.isFinite(target.lossPercent) &&
-              target.lossPercent >= 0.05,
-          ),
-        );
 
         const hasLimit = node.trafficLimit > 0;
         const trafficPct = hasLimit
@@ -364,54 +355,52 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                 />
               </div>
 
-              {/* 4. Delay / Loss Section (4px sleek signal rails aligned with metric rows) */}
+              {/* 4. Delay / Loss Section (two-row per target: name+latency left, text-only loss right, full-width signal rail) */}
               {pingPreview && pingPreview.targets.length > 0 ? (
-                <div className="border-t border-[var(--border)] pt-2">
-                  <div
-                    className="grid items-center gap-x-2 gap-y-1"
-                    style={{
-                      gridTemplateColumns: hasAnyLoss
-                        ? "fit-content(64px) minmax(0, 1fr) 42px 42px"
-                        : "fit-content(64px) minmax(0, 1fr) 42px",
-                    }}
-                  >
-                    {pingPreview.targets.map((target) => {
-                      const msValue = target.latestMs ?? target.avgMs;
-                      return (
-                        <React.Fragment key={target.taskId}>
-                          <span
-                            title={target.name}
-                            className="min-w-[32px] max-w-[64px] truncate whitespace-nowrap text-[11px] font-medium leading-[18px] text-[var(--fg-muted)]"
-                          >
-                            {formatShortIspName(target.name)}
-                          </span>
-                          <SignalStrip
-                            buckets={target.buckets20}
-                            p50Ms={target.p50Ms}
-                            minBarWidth={8}
-                            height={6}
-                            gap={1}
-                            radius={1.5}
-                            displayRangeHours={1}
-                            className="w-full min-w-0"
+                <div className="space-y-1 border-t border-[var(--border)] pt-2">
+                  {pingPreview.targets.map((target) => {
+                    const msValue = target.latestMs ?? target.avgMs;
+                    return (
+                      <div key={target.taskId} className="min-w-0">
+                        <div className="flex items-baseline justify-between gap-2 whitespace-nowrap">
+                          <div className="flex min-w-0 items-baseline gap-2">
+                            <span
+                              title={target.name}
+                              className="min-w-0 truncate text-[11px] font-medium leading-[16px] text-[var(--fg-muted)]"
+                            >
+                              {target.name}
+                            </span>
+                            <span
+                              className={`km-num shrink-0 text-[11.5px] font-semibold leading-[16px] ${
+                                msValue !== null
+                                  ? "text-[var(--fg)]"
+                                  : "text-[var(--fg-subtle)]"
+                              }`}
+                            >
+                              {msValue !== null
+                                ? `${Math.round(msValue)}ms`
+                                : "—"}
+                            </span>
+                          </div>
+                          <LossBadge
+                            lossPercent={target.lossPercent}
+                            variant="text"
+                            className="h-auto text-[12px] leading-[16px]"
                           />
-                          <span className="km-num text-right text-[11.5px] font-semibold leading-[18px] whitespace-nowrap text-[var(--fg)]">
-                            {msValue !== null
-                              ? `${Math.round(msValue)}ms`
-                              : "—"}
-                          </span>
-                          {hasAnyLoss && (
-                            <div className="flex w-[42px] items-center justify-end">
-                              <LossBadge
-                                lossPercent={target.lossPercent}
-                                className="h-[16px] rounded-[5px] px-1.5 text-[10.5px]"
-                              />
-                            </div>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </div>
+                        </div>
+                        <SignalStrip
+                          buckets={target.buckets20}
+                          p50Ms={target.p50Ms}
+                          minBarWidth={6}
+                          height={6}
+                          gap={2}
+                          radius={2}
+                          displayRangeHours={1}
+                          className="w-full min-w-0"
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="border-t border-[var(--border)] pt-2">
