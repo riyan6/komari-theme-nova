@@ -157,7 +157,7 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
   const reducedMotion = useReducedMotion();
 
   return (
-    <div className="grid grid-cols-1 gap-4 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3 min-[1200px]:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3.5 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3 min-[1200px]:grid-cols-4">
       {nodes.map((node, index) => {
         const pingPreview = node.online
           ? pingPreviewMap.get(node.uuid)
@@ -357,50 +357,52 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
 
               {/* 4. Delay / Loss Section (two-row per target: name+latency left, text-only loss right, full-width signal rail) */}
               {pingPreview && pingPreview.targets.length > 0 ? (
-                <div className="space-y-1 border-t border-[var(--border)] pt-2">
-                  {pingPreview.targets.map((target) => {
-                    const msValue = target.latestMs ?? target.avgMs;
-                    return (
-                      <div key={target.taskId} className="min-w-0">
-                        <div className="flex items-baseline justify-between gap-2 whitespace-nowrap">
-                          <div className="flex min-w-0 items-baseline gap-2">
-                            <span
-                              title={target.name}
-                              className="min-w-0 truncate text-[11px] font-medium leading-[16px] text-[var(--fg-muted)]"
-                            >
-                              {target.name}
-                            </span>
-                            <span
-                              className={`km-num shrink-0 text-[11.5px] font-semibold leading-[16px] ${
-                                msValue !== null
-                                  ? "text-[var(--fg)]"
-                                  : "text-[var(--fg-subtle)]"
-                              }`}
-                            >
-                              {msValue !== null
-                                ? `${Math.round(msValue)}ms`
-                                : "—"}
-                            </span>
+                <div className="border-t border-[var(--border)] pt-1">
+                  <div className="-mx-2 -mb-1 space-y-1 rounded-[10px] px-2 py-1.5 transition-colors duration-150 hover:bg-[var(--track)]/70">
+                    {pingPreview.targets.map((target) => {
+                      const msValue = target.latestMs ?? target.avgMs;
+                      return (
+                        <div key={target.taskId} className="min-w-0">
+                          <div className="flex items-baseline justify-between gap-2 whitespace-nowrap">
+                            <div className="flex min-w-0 items-baseline gap-2">
+                              <span
+                                title={target.name}
+                                className="min-w-0 truncate text-[11px] font-medium leading-[16px] text-[var(--fg-muted)]"
+                              >
+                                {target.name}
+                              </span>
+                              <span
+                                className={`km-num shrink-0 text-[11.5px] font-semibold leading-[16px] ${
+                                  msValue !== null
+                                    ? "text-[var(--fg)]"
+                                    : "text-[var(--fg-subtle)]"
+                                }`}
+                              >
+                                {msValue !== null
+                                  ? `${Math.round(msValue)}ms`
+                                  : "—"}
+                              </span>
+                            </div>
+                            <LossBadge
+                              lossPercent={target.lossPercent}
+                              variant="text"
+                              className="h-auto text-[12px] leading-[16px]"
+                            />
                           </div>
-                          <LossBadge
-                            lossPercent={target.lossPercent}
-                            variant="text"
-                            className="h-auto text-[12px] leading-[16px]"
+                          <SignalStrip
+                            buckets={target.buckets20}
+                            p50Ms={target.p50Ms}
+                            minBarWidth={6}
+                            height={6}
+                            gap={2}
+                            radius={2}
+                            displayRangeHours={1}
+                            className="w-full min-w-0"
                           />
                         </div>
-                        <SignalStrip
-                          buckets={target.buckets20}
-                          p50Ms={target.p50Ms}
-                          minBarWidth={6}
-                          height={6}
-                          gap={2}
-                          radius={2}
-                          displayRangeHours={1}
-                          className="w-full min-w-0"
-                        />
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
               ) : (
                 <div className="border-t border-[var(--border)] pt-2">

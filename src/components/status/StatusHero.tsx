@@ -56,7 +56,7 @@ export const StatusHero: React.FC<StatusHeroProps> = ({
   const overflowLegendRegions = fleet.regionStats.slice(maxLegendRegions);
 
   return (
-    <section className="grid grid-cols-1 gap-4 xl:grid-cols-[296px_minmax(0,1fr)] 2xl:grid-cols-[320px_minmax(0,1fr)]">
+    <section className="grid grid-cols-1 gap-3.5 xl:grid-cols-[296px_minmax(0,1fr)]">
       {/* Left Column: Compact Node Overview Card (auto-stretches flush with right column) */}
       <div className="km-glass flex h-full flex-col justify-between gap-2.5 p-4">
         <div className="flex items-center justify-between gap-2">
@@ -258,8 +258,8 @@ export const StatusHero: React.FC<StatusHeroProps> = ({
       </div>
 
       {/* Right Column: Top 4-Card Row + Bottom Toolbar Card */}
-      <div className="flex min-w-0 flex-col gap-4">
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="flex min-w-0 flex-col gap-3.5">
+        <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
           {/* 1. Live Download ↓ */}
           <div className="km-glass flex h-[108px] flex-col justify-between p-3.5">
             <div className="flex items-center gap-2 min-w-0">

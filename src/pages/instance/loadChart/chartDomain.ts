@@ -46,6 +46,13 @@ export const valuesForAxis = (
   return values;
 };
 
+const buildEvenTicks = (top: number, intervals: number): number[] => {
+  const step = top / intervals;
+  return Array.from({ length: intervals + 1 }, (_, index) =>
+    index === intervals ? top : Number((step * index).toPrecision(12)),
+  );
+};
+
 export const computeAxisDomain = (
   view: ChartView,
   axis: ChartAxis,
@@ -63,33 +70,43 @@ export const computeAxisDomain = (
       const niceMax = Math.min(100, Math.max(10, niceCeil125(maximum, 10)));
       return {
         domain: [0, niceMax] as [number, number],
-        ticks: [0, niceMax / 2, niceMax],
+        ticks: buildEvenTicks(niceMax, 5),
       };
     }
-    return { domain: [0, 100] as [number, number], ticks: [0, 50, 100] };
+    return { domain: [0, 100] as [number, number], ticks: buildEvenTicks(100, 5) };
   }
 
   if (axis.kind === "milliseconds") {
     const niceMax = niceCeil125(maximum, 20);
     return {
       domain: [0, niceMax] as [number, number],
-      ticks: [0, niceMax / 2, niceMax],
+      ticks: buildEvenTicks(niceMax, 5),
     };
   }
 
   if (options?.compactY || axis.kind === "count") {
-    let top: number;
-    if (maximum <= 10) {
-      top = Math.max(2, Math.ceil(maximum / 2) * 2);
-    } else if (maximum <= 100) {
-      top = Math.ceil(maximum / 10) * 10;
-    } else {
-      const step = niceCeil125(maximum / 2, 10);
-      top = step * 2;
-    }
+    const target = maximum > 0 ? maximum * 1.12 : 5;
+    const rawStep = Math.max(1, target / 5);
+    const exp = Math.floor(Math.log10(rawStep));
+    const base = 10 ** exp;
+    const norm = rawStep / base;
+    const stepFactor =
+      norm <= 1 + 1e-9
+        ? 1
+        : norm <= 2 + 1e-9
+          ? 2
+          : norm <= 2.5 + 1e-9 && base >= 10
+            ? 2.5
+            : norm <= 4 + 1e-9
+              ? 4
+              : norm <= 5 + 1e-9
+                ? 5
+                : 10;
+    const step = Math.max(1, Math.round(stepFactor * base));
+    const top = step * 5;
     return {
       domain: [0, top] as [number, number],
-      ticks: [0, Math.round(top / 2), top],
+      ticks: buildEvenTicks(top, 5),
     };
   }
 
@@ -101,18 +118,19 @@ export const computeAxisDomain = (
       scaled /= 1024;
       unitIndex += 1;
     }
-    const niceScaled = niceCeil125(scaled, 1);
+    const niceScaled = niceCeil125(scaled, unitIndex === 0 ? 5 : 1);
     const niceMax = niceScaled * 1024 ** unitIndex;
+    const intervals = niceScaled === 1 || niceScaled === 2 ? 4 : 5;
     return {
       domain: [0, niceMax] as [number, number],
-      ticks: [0, niceMax / 2, niceMax],
+      ticks: buildEvenTicks(niceMax, intervals),
     };
   }
 
   const niceMax = niceCeil125(maximum, 1);
   return {
     domain: [0, niceMax] as [number, number],
-    ticks: [0, niceMax / 2, niceMax],
+    ticks: buildEvenTicks(niceMax, 5),
   };
 };
 

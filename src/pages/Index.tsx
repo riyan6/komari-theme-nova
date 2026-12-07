@@ -265,7 +265,7 @@ const Index: React.FC = () => {
     smartFilter !== "all";
 
   return (
-    <div className="w-full space-y-4">
+    <div className="w-full space-y-3.5">
       <StatusHero
         fleet={fleet}
         selectedRegion={selectedRegion}

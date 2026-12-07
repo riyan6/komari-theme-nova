@@ -14,8 +14,8 @@ const Footer: React.FC = () => {
       : "";
 
   return (
-    <footer className="relative z-10 mt-auto w-full border-t border-[var(--border)] py-5 text-[12px] text-[var(--fg-subtle)]">
-      <div className="mx-auto flex max-w-[1560px] flex-wrap items-center justify-between gap-4 px-4 sm:px-8">
+    <footer className="relative z-10 mt-auto w-full border-t border-[var(--border)] py-4 text-[12px] text-[var(--fg-subtle)]">
+      <div className="mx-auto flex max-w-[1340px] flex-wrap items-center justify-between gap-4 px-4 sm:px-8">
         {customFooterHtml ? (
           <div
             dangerouslySetInnerHTML={{ __html: customFooterHtml }}

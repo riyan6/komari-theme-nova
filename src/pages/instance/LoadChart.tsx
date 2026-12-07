@@ -2,7 +2,6 @@ import { memo, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  Activity,
   ArrowUpDown,
   Cpu,
   HardDrive,
@@ -41,6 +40,7 @@ type PerfCardSpec = {
   seriesVisuals: Record<string, SeriesVisualSpec>;
   isCpu?: boolean;
   compactY?: boolean;
+  wide?: boolean;
 };
 
 const LoadChart = ({
@@ -50,7 +50,8 @@ const LoadChart = ({
 }: LoadChartProps) => {
   const { t } = useTranslation();
   const text = useKoumeiText();
-  const maxTimeTicks = useIsMobile() ? 3 : 5;
+  const isMobile = useIsMobile();
+  const maxTimeTicks = isMobile ? 3 : 5;
   const { uuid } = useParams<{ uuid: string }>();
   const { nodeList } = useNodeList();
   const node = nodeList?.find((item) => item.uuid === uuid);
@@ -148,32 +149,29 @@ const LoadChart = ({
       },
       {
         chart: {
-          id: "connections",
-          title: text.connections,
-          metrics: ["connections.tcp", "connections.udp"],
-          size: "small",
+          id: "connections-process",
+          title: `${text.connections} · ${text.processes}`,
+          metrics: ["connections.tcp", "connections.udp", "process.count"],
+          size: "large",
         },
         icon: <Network size={16} />,
         accentColor: "load",
         compactY: true,
+        wide: true,
         seriesVisuals: {
-          "connections.tcp": { color: "#F87171", label: "TCP" },
-          "connections.udp": { color: "#34D399", label: "UDP" },
-        },
-      },
-      {
-        chart: {
-          id: "process",
-          title: text.processes,
-          metrics: ["process.count"],
-          size: "small",
-        },
-        icon: <Activity size={16} />,
-        accentColor: "mem",
-        compactY: true,
-        seriesVisuals: {
+          "connections.tcp": {
+            color: "var(--c-load)",
+            textColor: "var(--c-load-600)",
+            label: "TCP",
+          },
+          "connections.udp": {
+            color: "var(--c-disk)",
+            textColor: "var(--c-disk-600)",
+            label: "UDP",
+          },
           "process.count": {
-            color: "var(--c-mem)",
+            color: "var(--c-traffic)",
+            textColor: "var(--c-traffic-600)",
             label: t("chart.process"),
           },
         },
@@ -243,7 +241,7 @@ const LoadChart = ({
       >
         <TimeRangeTabs range={perfTimeRange} />
         {perfQuery.error && <div role="alert" className={CHART_ERROR_CLASS}>{perfQuery.error}</div>}
-        <div id="perf" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div id="perf" className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {perfCards.map((spec) => {
             const usesRealtime =
               perfTimeRange.isRealtime && spec.chart.metrics.some(hasRealtimeSource);
@@ -275,8 +273,9 @@ const LoadChart = ({
                 isCpu={spec.isCpu}
                 compactY={spec.compactY}
                 displayRangeHours={perfTimeRange.displayRangeHours}
-                maxTimeTicks={maxTimeTicks}
+                maxTimeTicks={isMobile ? 3 : spec.wide ? 6 : 4}
                 busy={busy}
+                className={spec.wide ? "md:col-span-2" : undefined}
               />
             );
           })}

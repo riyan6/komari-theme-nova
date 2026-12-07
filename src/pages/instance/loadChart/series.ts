@@ -254,6 +254,8 @@ export const mergeBuiltChartData = (
 };
 
 const metricUnitKey = (series: RenderSeries) => {
+  if (series.metricKey.startsWith("connections.")) return "group:connections";
+  if (series.metricKey === "process.count") return "group:process";
   const unit = series.unit?.trim().toLowerCase();
   return unit ? `unit:${unit}` : `kind:${series.kind}`;
 };

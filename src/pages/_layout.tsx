@@ -53,7 +53,7 @@ const IndexLayout = () => {
       <div className="relative min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)] font-sans overflow-x-clip">
         <AuroraBackdrop />
         <NavBar />
-        <main className="relative z-10 flex-1 w-full max-w-[1560px] mx-auto px-4 sm:px-8 pt-6 pb-10">
+        <main className="relative z-10 flex-1 w-full max-w-[1340px] mx-auto px-4 sm:px-8 pt-5 pb-9">
           <motion.div
             key={routeSection}
             initial={viewTransitionActive ? false : { opacity: 0 }}

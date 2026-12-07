@@ -252,7 +252,7 @@ export const StatusToolbar: React.FC<StatusToolbarProps> = ({
   const renderRightControls = () => (
     <div className="flex shrink-0 flex-wrap items-center gap-2">
       {/* Search Input (32px, rounded 10px) */}
-      <div className="relative min-w-[150px] flex-1 sm:w-[176px] sm:flex-none 2xl:w-[210px]">
+      <div className="relative min-w-[150px] flex-1 sm:w-[176px] sm:flex-none xl:w-[192px]">
         <Search
           size={14}
           className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--fg-subtle)]"

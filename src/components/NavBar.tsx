@@ -120,7 +120,7 @@ const NavBar: React.FC = () => {
 
   return (
     <>
-      <div className="sticky top-3 z-40 mx-auto w-full max-w-[1560px] px-4 sm:px-8">
+      <div className="sticky top-3 z-40 mx-auto w-full max-w-[1340px] px-4 sm:px-8">
         <header
           className={`km-glass flex h-14 items-center justify-between gap-3 px-3.5 sm:px-4 transition-[background-color,border-color,box-shadow] duration-200 ${
             scrolled
