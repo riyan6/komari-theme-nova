@@ -688,6 +688,26 @@
     "welcome_subtitle": "Pemantau server sumber terbuka yang ringan.",
     "welcome_title": "Selamat datang di Komari"
   },
+  "instanceDetails": {
+    "overview": "Ringkasan",
+    "networkQuality": "Kualitas Jaringan",
+    "tabsLabel": "Bagian instans",
+    "machine": "Mesin",
+    "fee": "Biaya",
+    "system": "Sistem",
+    "memoryDisk": "Memori / Disk",
+    "swapConnections": "Swap / Koneksi",
+    "todayTraffic": "Trafik Hari Ini",
+    "currentTraffic": "Trafik Periode Ini",
+    "cumulativeTraffic": "Trafik Kumulatif",
+    "renewal": "Perpanjangan",
+    "processes": "{{count}} proses"
+  },
+  "instancePreview": {
+    "label": "Ringkasan waktu nyata node",
+    "realtimeSpeed": "Kecepatan Waktu Nyata",
+    "today": "Hari ini"
+  },
   "just_now": "Baru saja",
   "loading": "Memuat",
   "log": {

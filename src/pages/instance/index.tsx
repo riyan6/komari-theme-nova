@@ -4,20 +4,25 @@ import { useTranslation } from "react-i18next";
 import { useLiveData } from "@/contexts/LiveDataContext";
 import { useRPC2Call } from "@/contexts/RPC2Context";
 import { useCnyRates } from "@/hooks/useExchangeRates";
+import { useFleetPingPreview } from "@/hooks/useFleetMetrics";
 import { useNoiseProbe } from "@/hooks/useNoiseProbe";
+import { useInstanceTab } from "@/contexts/InstanceTabContext";
 import { api } from "@/lib/http";
 import type { Record as LiveRecord } from "@/types/LiveData";
 import type { QueryMetricsResponse } from "@/types/metrics";
 import { liveDataToRecords } from "@/utils/RecordHelper";
 import LoadChart from "./LoadChart";
 import { InstanceDetails } from "./components/InstanceDetails";
-import { InstanceTopBar } from "./components/InstanceTopBar";
+import { InstanceQuickStats } from "./components/InstanceQuickStats";
 
 const RECENT_POINT_LIMIT = 150;
+/** 今日流量重新查询的间隔：24 小时累计值变化慢，60 秒刷新一次即可。 */
+const TODAY_TRAFFIC_REFRESH_MS = 60_000;
 
 export default function InstancePage() {
   const { t } = useTranslation();
   const { uuid } = useParams<{ uuid: string }>();
+  const { tab: activeTab } = useInstanceTab();
   const { onRefresh } = useLiveData();
   const { call } = useRPC2Call();
   const { nodes, isLoading } = useNoiseProbe();
@@ -31,7 +36,7 @@ export default function InstancePage() {
     list: [],
   });
   const [chartRealtimeActive, setChartRealtimeActive] = useState(true);
-  const [peak24h, setPeak24h] = useState<{
+  const [todayTraffic, setTodayTraffic] = useState<{
     down: number | null;
     up: number | null;
   }>({ down: null, up: null });
@@ -40,6 +45,9 @@ export default function InstancePage() {
     () => nodes.find((item) => item.uuid === uuid),
     [nodes, uuid],
   );
+  const pingNodes = useMemo(() => (node ? [node] : []), [node]);
+  const pingPreviewMap = useFleetPingPreview(pingNodes);
+  const pingPreview = uuid ? (pingPreviewMap.get(uuid) ?? null) : null;
   const recentLoading = Boolean(uuid) && recentState.uuid !== uuid;
 
   const chartRecords = useMemo(
@@ -104,58 +112,72 @@ export default function InstancePage() {
     return unsubscribe;
   }, [chartRealtimeActive, onRefresh, uuid]);
 
-  // Query 24h peak network rate for Sidebar Traffic card
+  // Query rolling 24h traffic totals for the details card.
   useEffect(() => {
     if (!uuid) {
-      setPeak24h({ down: null, up: null });
+      setTodayTraffic({ down: null, up: null });
       return;
     }
 
     let active = true;
-    call<Record<string, unknown>, QueryMetricsResponse>(
-      "public:queryMetrics",
-      {
-        metric_keys: ["net.in.rate", "net.out.rate"],
-        entity_id: uuid,
-        hours: 24,
-        max_points: 48,
-        aggregation: "max",
-        fill_empty: false,
-      },
-      { timeout: 15000 },
-    )
-      .then((res) => {
-        if (!active) return;
-        let maxDown: number | null = null;
-        let maxUp: number | null = null;
-        for (const series of res?.series ?? []) {
-          for (const pt of series.points ?? []) {
-            if (typeof pt.value !== "number" || !Number.isFinite(pt.value)) {
-              continue;
-            }
-            if (series.metric_key === "net.in.rate") {
-              maxDown =
-                maxDown === null ? pt.value : Math.max(maxDown, pt.value);
-            } else if (series.metric_key === "net.out.rate") {
-              maxUp = maxUp === null ? pt.value : Math.max(maxUp, pt.value);
-            }
-          }
-        }
-        setPeak24h({ down: maxDown, up: maxUp });
-      })
-      .catch(() => {
-        if (active) setPeak24h({ down: null, up: null });
-      });
+
+    const seriesDelta = (
+      series: QueryMetricsResponse["series"][number] | undefined,
+    ) => {
+      const values = (series?.points ?? [])
+        .map((point) => point.value)
+        .filter(
+          (value): value is number =>
+            typeof value === "number" && Number.isFinite(value),
+        );
+      if (values.length < 2) return null;
+      const delta = values[values.length - 1] - values[0];
+      return Number.isFinite(delta) && delta >= 0 ? delta : null;
+    };
+
+    const fetchTodayTraffic = () => {
+      call<Record<string, unknown>, QueryMetricsResponse>(
+        "public:queryMetrics",
+        {
+          metric_keys: ["net.total.up", "net.total.down"],
+          entity_id: uuid,
+          hours: 24,
+          max_points: 48,
+          aggregation: "max",
+          fill_empty: false,
+        },
+        { timeout: 15000 },
+      )
+        .then((res) => {
+          if (!active) return;
+          const byKey = new Map(
+            (res?.series ?? []).map((series) => [series.metric_key, series]),
+          );
+          setTodayTraffic({
+            down: seriesDelta(byKey.get("net.total.down")),
+            up: seriesDelta(byKey.get("net.total.up")),
+          });
+        })
+        .catch(() => {
+          if (active) setTodayTraffic({ down: null, up: null });
+        });
+    };
+
+    fetchTodayTraffic();
+    const timer = window.setInterval(
+      fetchTodayTraffic,
+      TODAY_TRAFFIC_REFRESH_MS,
+    );
 
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
   }, [call, uuid]);
 
   if (!node) {
     return (
       <div className="space-y-6">
-        <InstanceTopBar nodes={nodes} currentUuid={uuid ?? ""} />
         <div className="km-glass flex flex-col items-center justify-center gap-3 p-12 text-center">
           <div className="text-[15px] font-medium text-[var(--fg)]">
             {isLoading ? t("status.waiting_telemetry") : t("status.no_nodes")}
@@ -173,15 +195,24 @@ export default function InstancePage() {
 
   return (
     <div className="km-page-instance space-y-5">
-      <InstanceTopBar nodes={nodes} currentUuid={node.uuid} />
-
-      <InstanceDetails node={node} cnyRates={cnyRates} peak24h={peak24h} />
+      {activeTab === "overview" && (
+        <>
+          <InstanceQuickStats node={node} todayTraffic={todayTraffic} />
+          <InstanceDetails
+            node={node}
+            cnyRates={cnyRates}
+            todayTraffic={todayTraffic}
+            pingPreview={pingPreview}
+          />
+        </>
+      )}
 
       <div className="min-w-0">
         <LoadChart
           data={chartRecords}
           realtimeLoading={recentLoading}
           onRealtimeActiveChange={handleChartRealtimeChange}
+          tab={activeTab}
         />
       </div>
     </div>

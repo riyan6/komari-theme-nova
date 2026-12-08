@@ -747,6 +747,26 @@
     "welcome_subtitle": "A lightweight, open-source server monitor.",
     "welcome_title": "Welcome to Komari"
   },
+  "instanceDetails": {
+    "overview": "Overview",
+    "networkQuality": "Network Quality",
+    "tabsLabel": "Instance sections",
+    "machine": "Machine",
+    "fee": "Cost",
+    "system": "System",
+    "memoryDisk": "Memory / Disk",
+    "swapConnections": "Swap / Connections",
+    "todayTraffic": "Today's Traffic",
+    "currentTraffic": "Current Cycle",
+    "cumulativeTraffic": "Total Traffic",
+    "renewal": "Renewal",
+    "processes": "{{count}} processes"
+  },
+  "instancePreview": {
+    "label": "Realtime node overview",
+    "realtimeSpeed": "Realtime Speed",
+    "today": "Today"
+  },
   "just_now": "Just now",
   "loading": "Loading",
   "log": {

@@ -273,10 +273,8 @@ export function getLossRatioBucketColor(
         ? 100
         : 0;
   if (effectiveLoss <= 0) return zeroLossColor;
-  if (effectiveLoss < LOSS_NOTICE) return "#FDE68A";
-  if (effectiveLoss < LOSS_ALERT) return "#FBBF24";
-  if (effectiveLoss < 20) return "#F97316";
-  return "#EF4444";
+  if (effectiveLoss < LOSS_ALERT) return "#D0AA00";
+  return "#F4606B";
 }
 
 export function getSignalBucketColor(
@@ -291,7 +289,7 @@ export function getSignalBucketColor(
     return getLossRatioBucketColor(lossPercent, true, "var(--signal-ok)", avgMs);
   }
   if (avgMs >= 500) {
-    return "#EF4444";
+    return "#F4606B";
   }
   const base =
     typeof p50Ms === "number" && Number.isFinite(p50Ms) && p50Ms > 0
@@ -299,8 +297,8 @@ export function getSignalBucketColor(
       : avgMs;
   const ratio = base > 0 ? avgMs / base : 1;
   if (ratio <= 1.25) return "var(--signal-ok)";
-  if (ratio <= 2) return "#F59E0B";
-  return "#F97316";
+  if (ratio <= 2) return "#D0AA00";
+  return "#F4606B";
 }
 
 export function parseNodeTags(tags?: string | null): string[] {

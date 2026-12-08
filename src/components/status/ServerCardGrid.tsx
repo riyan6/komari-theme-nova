@@ -41,6 +41,7 @@ interface CardMetricRowProps {
   rightText: string;
   percent: number;
   color: MetricColorKey;
+  barColor?: string;
   online: boolean;
   unlimited?: boolean;
   mutedRight?: boolean;
@@ -52,6 +53,7 @@ const CardMetricRow: React.FC<CardMetricRowProps> = ({
   rightText,
   percent,
   color,
+  barColor,
   online,
   unlimited = false,
   mutedRight = false,
@@ -60,6 +62,10 @@ const CardMetricRow: React.FC<CardMetricRowProps> = ({
     ? Math.min(100, Math.max(0, percent))
     : 0;
   const resolvedColor = resolveThresholdColor(safePercent, color, !online);
+  const fillColor =
+    resolvedColor === color && barColor
+      ? barColor
+      : METRIC_CSS_VARS[resolvedColor].main;
   const showFill = !unlimited && online && safePercent >= 0.5;
 
   const rightColorClass = !online
@@ -97,7 +103,7 @@ const CardMetricRow: React.FC<CardMetricRowProps> = ({
               className="h-full rounded-full transition-[width,background-color] duration-300 ease-out"
               style={{
                 width: `${Math.min(100, Math.max(2, safePercent))}%`,
-                backgroundColor: METRIC_CSS_VARS[resolvedColor].main,
+                backgroundColor: fillColor,
               }}
             />
           )
@@ -284,6 +290,7 @@ export const ServerCardGrid: React.FC<ServerCardGridProps> = ({
                   rightText={node.online ? `${Math.round(node.disk)}%` : "—"}
                   percent={node.disk}
                   color="disk"
+                  barColor="#55A57D"
                   online={node.online}
                 />
 

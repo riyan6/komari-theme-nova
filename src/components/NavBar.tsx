@@ -12,6 +12,11 @@ import { writeLanguageCookie } from "@/utils/language";
 import { useKoumeiText } from "@/lib/koumei-i18n";
 import { CommandSearchModal } from "@/components/koumei/CommandSearchModal";
 import { ThemeSettingsDrawer } from "@/components/koumei/ThemeSettingsDrawer";
+import {
+  InstanceTabs,
+  type InstanceTabKey,
+} from "@/components/InstanceTabs";
+import { useInstanceTab } from "@/contexts/InstanceTabContext";
 import { RegionFlag } from "@/components/status/NodeBadges";
 import { StatusDot } from "@/components/koumei/StatusDot";
 
@@ -31,9 +36,17 @@ const NavBar: React.FC = () => {
   const resolvedTheme = useSystemTheme(appearance);
   const instanceMatch = useMatch("/instance/:uuid");
   const instanceUuid = instanceMatch?.params.uuid ?? null;
+  const { tab: instanceTab, setTab: setInstanceTab } = useInstanceTab();
+
+  const handleInstanceTabChange = (tab: InstanceTabKey) => {
+    setInstanceTab(tab);
+    window.scrollTo({
+      top: 0,
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+  };
 
   const [scrolled, setScrolled] = useState(false);
-  const [instanceScrolledPast, setInstanceScrolledPast] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -63,31 +76,7 @@ const NavBar: React.FC = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    if (!instanceUuid) {
-      setInstanceScrolledPast(false);
-      return;
-    }
-
-    const updateDocked = () => {
-      const topBarEl = document.querySelector("[data-km-instance-topbar]");
-      if (topBarEl) {
-        setInstanceScrolledPast(topBarEl.getBoundingClientRect().bottom <= 78);
-      } else {
-        setInstanceScrolledPast(window.scrollY > 72);
-      }
-    };
-
-    updateDocked();
-    window.addEventListener("scroll", updateDocked, { passive: true });
-    window.addEventListener("resize", updateDocked, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", updateDocked);
-      window.removeEventListener("resize", updateDocked);
-    };
-  }, [instanceUuid]);
-
-  const showDockedInstance = Boolean(activeInstanceNode) && instanceScrolledPast;
+  const showDockedInstance = Boolean(activeInstanceNode);
 
   const handleScrollToTop = () => {
     window.scrollTo({
@@ -122,7 +111,7 @@ const NavBar: React.FC = () => {
     <>
       <div className="sticky top-3 z-40 mx-auto w-full max-w-[1560px] px-4 sm:px-8">
         <header
-          className={`km-glass flex h-14 items-center justify-between gap-3 px-3.5 sm:px-4 transition-[background-color,border-color,box-shadow] duration-200 ${
+          className={`km-glass relative flex h-14 items-center justify-between gap-3 px-3.5 sm:px-4 transition-[background-color,border-color,box-shadow] duration-200 ${
             scrolled
               ? "border-[var(--border-strong)] bg-[var(--surface-glass-strong)] shadow-[var(--shadow-card-hover)]"
               : ""
@@ -202,6 +191,15 @@ const NavBar: React.FC = () => {
               )}
             </AnimatePresence>
           </div>
+
+          {instanceUuid && (
+            <div className="absolute left-1/2 top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
+              <InstanceTabs
+                active={instanceTab}
+                onChange={handleInstanceTabChange}
+              />
+            </div>
+          )}
 
           {/* Right: Desktop Controls */}
           <div className="hidden md:flex items-center gap-2 shrink-0">
@@ -306,6 +304,15 @@ const NavBar: React.FC = () => {
             </button>
           </div>
         </header>
+
+        {instanceUuid && (
+          <div className="mt-2 flex justify-center lg:hidden">
+            <InstanceTabs
+              active={instanceTab}
+              onChange={handleInstanceTabChange}
+            />
+          </div>
+        )}
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (

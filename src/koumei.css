@@ -57,7 +57,7 @@ html:not(.dark) {
   --fg-subtle: #94A3B8;
   --track: #EEF2F7;
   --signal-empty: #E6EBF1;
-  --signal-ok: #7DD8A8;
+  --signal-ok: #55A57D;
   --signal-zero-loss: #A7E7C5;
   --grid-line: #EEF2F7;
 
@@ -160,7 +160,7 @@ html.dark {
   --fg-subtle: #64748B;
   --track: #1E2430;
   --signal-empty: #1E2430;
-  --signal-ok: rgba(52, 211, 153, 0.45);
+  --signal-ok: #55A57D;
   --signal-zero-loss: rgba(52, 211, 153, 0.30);
   --grid-line: rgba(255, 255, 255, 0.07);
 

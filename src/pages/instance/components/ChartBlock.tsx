@@ -95,7 +95,7 @@ function resolveYAxisWidth(kind: MetricKind, ticks: number[]): number {
     const top = ticks[ticks.length - 1] ?? 0;
     return top >= 1000 ? 44 : 34;
   }
-  if (kind === "bytes" || kind === "bytesPerSecond") return 52;
+  if (kind === "bytes" || kind === "bytesPerSecond") return 58;
   return 44;
 }
 

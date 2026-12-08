@@ -713,6 +713,26 @@
     "welcome_subtitle": "輕量、開源的伺服器監控工具。",
     "welcome_title": "歡迎使用 Komari"
   },
+  "instanceDetails": {
+    "overview": "概況",
+    "networkQuality": "網路品質",
+    "tabsLabel": "實例分區",
+    "machine": "機器",
+    "fee": "費用",
+    "system": "系統",
+    "memoryDisk": "記憶體 / 硬碟",
+    "swapConnections": "Swap / 連線",
+    "todayTraffic": "今日流量",
+    "currentTraffic": "本期流量",
+    "cumulativeTraffic": "累計流量",
+    "renewal": "續費",
+    "processes": "{{count}} 程序"
+  },
+  "instancePreview": {
+    "label": "節點即時速覽",
+    "realtimeSpeed": "即時網速",
+    "today": "今日"
+  },
   "just_now": "剛剛",
   "loading": "載入中...",
   "log": {

@@ -697,6 +697,26 @@
     "welcome_subtitle": "轻量、开源的服务器监控工具。",
     "welcome_title": "欢迎使用 Komari"
   },
+  "instanceDetails": {
+    "overview": "概况",
+    "networkQuality": "网络质量",
+    "tabsLabel": "实例分区",
+    "machine": "机器",
+    "fee": "费用",
+    "system": "系统",
+    "memoryDisk": "内存 / 硬盘",
+    "swapConnections": "Swap / 连接",
+    "todayTraffic": "今日流量",
+    "currentTraffic": "本期流量",
+    "cumulativeTraffic": "累计流量",
+    "renewal": "续费",
+    "processes": "{{count}} 进程"
+  },
+  "instancePreview": {
+    "label": "节点实时速览",
+    "realtimeSpeed": "实时网速",
+    "today": "今日"
+  },
   "just_now": "刚刚",
   "loading": "加载中...",
   "log": {

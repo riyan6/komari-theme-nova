@@ -53,6 +53,9 @@ const buildEvenTicks = (top: number, intervals: number): number[] => {
   );
 };
 
+/** 所有 Y 轴统一显示 5 个刻度（4 个区间）。 */
+const Y_AXIS_INTERVAL_COUNT = 4;
+
 export const computeAxisDomain = (
   view: ChartView,
   axis: ChartAxis,
@@ -70,23 +73,23 @@ export const computeAxisDomain = (
       const niceMax = Math.min(100, Math.max(10, niceCeil125(maximum, 10)));
       return {
         domain: [0, niceMax] as [number, number],
-        ticks: buildEvenTicks(niceMax, 5),
+        ticks: buildEvenTicks(niceMax, Y_AXIS_INTERVAL_COUNT),
       };
     }
-    return { domain: [0, 100] as [number, number], ticks: buildEvenTicks(100, 5) };
+    return { domain: [0, 100] as [number, number], ticks: buildEvenTicks(100, Y_AXIS_INTERVAL_COUNT) };
   }
 
   if (axis.kind === "milliseconds") {
     const niceMax = niceCeil125(maximum, 20);
     return {
       domain: [0, niceMax] as [number, number],
-      ticks: buildEvenTicks(niceMax, 5),
+      ticks: buildEvenTicks(niceMax, Y_AXIS_INTERVAL_COUNT),
     };
   }
 
   if (options?.compactY || axis.kind === "count") {
     const target = maximum > 0 ? maximum * 1.12 : 5;
-    const rawStep = Math.max(1, target / 5);
+    const rawStep = Math.max(1, target / Y_AXIS_INTERVAL_COUNT);
     const exp = Math.floor(Math.log10(rawStep));
     const base = 10 ** exp;
     const norm = rawStep / base;
@@ -103,10 +106,10 @@ export const computeAxisDomain = (
                 ? 5
                 : 10;
     const step = Math.max(1, Math.round(stepFactor * base));
-    const top = step * 5;
+    const top = step * Y_AXIS_INTERVAL_COUNT;
     return {
       domain: [0, top] as [number, number],
-      ticks: buildEvenTicks(top, 5),
+      ticks: buildEvenTicks(top, Y_AXIS_INTERVAL_COUNT),
     };
   }
 
@@ -120,17 +123,16 @@ export const computeAxisDomain = (
     }
     const niceScaled = niceCeil125(scaled, unitIndex === 0 ? 5 : 1);
     const niceMax = niceScaled * 1024 ** unitIndex;
-    const intervals = niceScaled === 1 || niceScaled === 2 ? 4 : 5;
     return {
       domain: [0, niceMax] as [number, number],
-      ticks: buildEvenTicks(niceMax, intervals),
+      ticks: buildEvenTicks(niceMax, Y_AXIS_INTERVAL_COUNT),
     };
   }
 
   const niceMax = niceCeil125(maximum, 1);
   return {
     domain: [0, niceMax] as [number, number],
-    ticks: buildEvenTicks(niceMax, 5),
+    ticks: buildEvenTicks(niceMax, Y_AXIS_INTERVAL_COUNT),
   };
 };
 
@@ -152,7 +154,7 @@ export const formatChartAxisTick = (value: number, kind: MetricKind): string => 
   if (!Number.isFinite(value)) return "";
   switch (kind) {
     case "percent":
-      return `${Math.round(value)}%`;
+      return `${Number(value.toFixed(1))}%`;
     case "count":
       return `${Math.round(value)}`;
     case "milliseconds":

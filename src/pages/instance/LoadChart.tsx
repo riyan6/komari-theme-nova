@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useNodeList } from "@/contexts/NodeListContext";
 import { useIsMobile } from "@/hooks/use-mobile";
+import type { InstanceTabKey } from "@/components/InstanceTabs";
 import { useKoumeiText } from "@/lib/koumei-i18n";
 import type { MetricColorKey } from "@/lib/koumei-tokens";
 import type { RecordFormat } from "@/utils/RecordHelper";
@@ -28,6 +29,7 @@ type LoadChartProps = {
   data: RecordFormat[];
   realtimeLoading?: boolean;
   onRealtimeActiveChange?: (active: boolean) => void;
+  tab: InstanceTabKey;
 };
 
 const CHART_AGGREGATION = "avg" as const;
@@ -47,6 +49,7 @@ const LoadChart = ({
   data = [],
   realtimeLoading = false,
   onRealtimeActiveChange,
+  tab,
 }: LoadChartProps) => {
   const { t } = useTranslation();
   const text = useKoumeiText();
@@ -62,7 +65,10 @@ const LoadChart = ({
     pingTaskMap,
   } = useMetricCatalog();
 
-  const perfTimeRange = useTimeRange("perf", onRealtimeActiveChange);
+  const perfTimeRange = useTimeRange(
+    "perf",
+    tab === "overview" ? onRealtimeActiveChange : undefined,
+  );
   const latencyTimeRange = useTimeRange("latency");
   const [ewmaEnabled, setEwmaEnabled] = useState(false);
 
@@ -193,14 +199,14 @@ const LoadChart = ({
   const perfCharts = useMemo(() => perfCards.map((card) => card.chart), [perfCards]);
   const perfQuery = useMetricQueries({
     uuid,
-    charts: perfCharts,
+    charts: tab === "overview" ? perfCharts : [],
     isRealtime: perfTimeRange.isRealtime,
     hours: perfTimeRange.queryHours,
     aggregation: CHART_AGGREGATION,
   });
   const latencyQuery = useMetricQueries({
-    uuid: nodeEligibleForPing ? uuid : undefined,
-    charts: pingCharts,
+    uuid: nodeEligibleForPing && tab === "network" ? uuid : undefined,
+    charts: tab === "network" ? pingCharts : [],
     isRealtime: false,
     hours: latencyTimeRange.queryHours,
     aggregation: CHART_AGGREGATION,
@@ -234,83 +240,87 @@ const LoadChart = ({
 
   return (
     <div className="space-y-5">
-      <section
-        id="performance"
-        aria-label={text.perfSection}
-        className="scroll-mt-24 space-y-3"
-      >
-        <TimeRangeTabs range={perfTimeRange} />
-        {perfQuery.error && <div role="alert" className={CHART_ERROR_CLASS}>{perfQuery.error}</div>}
-        <div id="perf" className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {perfCards.map((spec) => {
-            const usesRealtime =
-              perfTimeRange.isRealtime && spec.chart.metrics.some(hasRealtimeSource);
-            const busy =
-              (perfQuery.metricsLoading &&
-                spec.chart.metrics.some((key) => perfQuery.metricKeys.includes(key))) ||
-              (usesRealtime && realtimeLoading);
+      {tab === "overview" && (
+        <section
+          id="performance"
+          aria-label={text.perfSection}
+          className="scroll-mt-24 space-y-3"
+        >
+          <TimeRangeTabs range={perfTimeRange} />
+          {perfQuery.error && <div role="alert" className={CHART_ERROR_CLASS}>{perfQuery.error}</div>}
+          <div id="perf" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {perfCards.map((spec) => {
+              const usesRealtime =
+                perfTimeRange.isRealtime && spec.chart.metrics.some(hasRealtimeSource);
+              const busy =
+                (perfQuery.metricsLoading &&
+                  spec.chart.metrics.some((key) => perfQuery.metricKeys.includes(key))) ||
+                (usesRealtime && realtimeLoading);
 
-            const view = buildChartView({
-              chart: spec.chart,
-              metricSeries: perfQuery.metricSeries,
-              records: data,
-              node,
-              definitionMap,
-              pingTaskMap,
-              isRealtime: perfTimeRange.isRealtime,
-              ewmaEnabled: false,
-              t,
-            });
+              const view = buildChartView({
+                chart: spec.chart,
+                metricSeries: perfQuery.metricSeries,
+                records: data,
+                node,
+                definitionMap,
+                pingTaskMap,
+                isRealtime: perfTimeRange.isRealtime,
+                ewmaEnabled: false,
+                t,
+              });
 
-            return (
-              <ChartBlock
-                key={spec.chart.id}
-                title={spec.chart.title}
-                icon={spec.icon}
-                accentColor={spec.accentColor}
-                view={view}
-                seriesVisuals={spec.seriesVisuals}
-                isCpu={spec.isCpu}
-                compactY={spec.compactY}
-                displayRangeHours={perfTimeRange.displayRangeHours}
-                maxTimeTicks={isMobile ? 3 : spec.wide ? 6 : 4}
-                busy={busy}
-                className={spec.wide ? "md:col-span-2" : undefined}
-              />
-            );
-          })}
-        </div>
-      </section>
+              return (
+                <ChartBlock
+                  key={spec.chart.id}
+                  title={spec.chart.title}
+                  icon={spec.icon}
+                  accentColor={spec.accentColor}
+                  view={view}
+                  seriesVisuals={spec.seriesVisuals}
+                  isCpu={spec.isCpu}
+                  compactY={spec.compactY}
+                  displayRangeHours={perfTimeRange.displayRangeHours}
+                  maxTimeTicks={isMobile ? 3 : spec.wide ? 6 : 4}
+                  busy={busy}
+                  className={spec.wide ? "md:col-span-2" : undefined}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
 
-      <section
-        id="latency"
-        aria-label={text.pingSection}
-        className="scroll-mt-24 space-y-3"
-      >
-        {latencyQuery.error && <div role="alert" className={CHART_ERROR_CLASS}>{latencyQuery.error}</div>}
-        {pingView ? (
-          <PingSection
-            key={uuid}
-            timeControl={latencyTimeControl}
-            view={pingView}
-            metricSeries={latencySeries}
-            ewmaEnabled={ewmaEnabled}
-            onToggleEwma={() => setEwmaEnabled((prev) => !prev)}
-            displayRangeHours={latencyTimeRange.queryHours}
-            maxTimeTicks={maxTimeTicks}
-            pingStatsMap={latencyQuery.pingStatsMap}
-            uuid={uuid}
-            busy={latencyQuery.metricsLoading}
-          />
-        ) : (
-          <>
-            {latencyTimeControl}
-            <div className="km-glass flex min-h-24 items-center justify-center p-5 text-[13px] text-[var(--fg-muted)]">
-              {text.noPingConfigured}
-            </div>
-          </>
-        )}
-      </section>
+      {tab === "network" && (
+        <section
+          id="latency"
+          aria-label={text.pingSection}
+          className="scroll-mt-24 space-y-3"
+        >
+          {latencyQuery.error && <div role="alert" className={CHART_ERROR_CLASS}>{latencyQuery.error}</div>}
+          {pingView ? (
+            <PingSection
+              key={uuid}
+              timeControl={latencyTimeControl}
+              view={pingView}
+              metricSeries={latencySeries}
+              ewmaEnabled={ewmaEnabled}
+              onToggleEwma={() => setEwmaEnabled((prev) => !prev)}
+              displayRangeHours={latencyTimeRange.queryHours}
+              maxTimeTicks={maxTimeTicks}
+              pingStatsMap={latencyQuery.pingStatsMap}
+              uuid={uuid}
+              busy={latencyQuery.metricsLoading}
+            />
+          ) : (
+            <>
+              {latencyTimeControl}
+              <div className="km-glass flex min-h-24 items-center justify-center p-5 text-[13px] text-[var(--fg-muted)]">
+                {text.noPingConfigured}
+              </div>
+            </>
+          )}
+        </section>
+      )}
     </div>
   );
 };

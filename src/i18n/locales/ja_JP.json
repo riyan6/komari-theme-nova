@@ -688,6 +688,26 @@
     "welcome_subtitle": "軽量なオープンソースのサーバー監視ツールです。",
     "welcome_title": "Komari へようこそ"
   },
+  "instanceDetails": {
+    "overview": "概要",
+    "networkQuality": "ネットワーク品質",
+    "tabsLabel": "インスタンスセクション",
+    "machine": "マシン",
+    "fee": "費用",
+    "system": "システム",
+    "memoryDisk": "メモリ / ディスク",
+    "swapConnections": "Swap / 接続",
+    "todayTraffic": "本日の通信量",
+    "currentTraffic": "今期の通信量",
+    "cumulativeTraffic": "累計通信量",
+    "renewal": "更新",
+    "processes": "{{count}} プロセス"
+  },
+  "instancePreview": {
+    "label": "ノードのリアルタイム概要",
+    "realtimeSpeed": "リアルタイム速度",
+    "today": "今日"
+  },
   "just_now": "たった今",
   "loading": "読み込み中...",
   "log": {
