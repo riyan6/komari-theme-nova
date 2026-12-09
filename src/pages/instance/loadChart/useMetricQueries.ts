@@ -18,6 +18,7 @@ import { HISTORY_MAX_POINTS } from "./constants";
 import type { Aggregation, DashboardChart } from "./types";
 
 const EMPTY_SERIES: MetricSeries[] = [];
+const EMPTY_KEYS: string[] = [];
 
 /**
  * 历史指标查询（public:queryMetrics）与延迟统计（public:getPingMetricStats）。
@@ -41,22 +42,26 @@ export function useMetricQueries({
     requestKey: string;
     stats: PingMetricStat[];
   } | null>(null);
-  const [metricSeries, setMetricSeries] = useState<MetricSeries[]>([]);
+  const [metricSeries, setMetricSeries] = useState<MetricSeries[]>(EMPTY_SERIES);
   // 切换节点或时间范围时，只展示匹配当前请求的数据。
   const [loadedMetricRequest, setLoadedMetricRequest] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const metricKeys = useMemo(() => {
-    const keys = charts.flatMap((chart) =>
-      chart.metrics.filter((metricKey) => {
-        if (!isRealtime) return true;
-        return !hasRealtimeSource(metricKey);
-      }),
-    );
-    if (keys.includes(PING_LATENCY_METRIC)) {
-      keys.push(PING_LOSS_METRIC);
-    }
-    return Array.from(new Set(keys)).sort();
-  }, [charts, isRealtime]);
+  const rawMetricKeys = charts.flatMap((chart) =>
+    chart.metrics.filter((metricKey) => {
+      if (!isRealtime) return true;
+      return !hasRealtimeSource(metricKey);
+    }),
+  );
+  if (rawMetricKeys.includes(PING_LATENCY_METRIC)) {
+    rawMetricKeys.push(PING_LOSS_METRIC);
+  }
+  const metricKeysSignature = Array.from(new Set(rawMetricKeys))
+    .sort()
+    .join("\0");
+  const metricKeys = useMemo(
+    () => (metricKeysSignature ? metricKeysSignature.split("\0") : EMPTY_KEYS),
+    [metricKeysSignature],
+  );
 
   const metricRequestKey = JSON.stringify([uuid, metricKeys, hours, aggregation]);
   const metricsLoading =
@@ -64,7 +69,7 @@ export function useMetricQueries({
 
   useEffect(() => {
     if (!uuid || metricKeys.length === 0) {
-      setMetricSeries([]);
+      setMetricSeries(EMPTY_SERIES);
       setError(null);
       return;
     }
@@ -91,7 +96,7 @@ export function useMetricQueries({
       })
       .catch((err) => {
         if (!active) return;
-        setMetricSeries([]);
+        setMetricSeries(EMPTY_SERIES);
         setError(err?.message || "Error");
         setLoadedMetricRequest(metricRequestKey);
       });

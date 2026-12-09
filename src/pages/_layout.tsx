@@ -52,7 +52,7 @@ const IndexLayout = () => {
 
     return (
       <InstanceTabProvider>
-        <div className="relative min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)] font-sans overflow-x-clip">
+        <div className="km-bg-grid relative min-h-screen flex flex-col text-[var(--fg)] font-sans overflow-x-clip">
           <AuroraBackdrop />
           <NavBar />
           <main className="relative z-10 flex-1 w-full max-w-[1560px] mx-auto px-4 sm:px-8 pt-5 pb-9">

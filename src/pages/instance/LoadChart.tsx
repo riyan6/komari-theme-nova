@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useNodeList } from "@/contexts/NodeListContext";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { StatusDot } from "@/components/koumei";
 import type { InstanceTabKey } from "@/components/InstanceTabs";
 import { useKoumeiText } from "@/lib/koumei-i18n";
 import type { MetricColorKey } from "@/lib/koumei-tokens";
@@ -33,7 +34,19 @@ type LoadChartProps = {
 };
 
 const CHART_AGGREGATION = "avg" as const;
+const EMPTY_CHARTS: DashboardChart[] = [];
 const CHART_ERROR_CLASS = "rounded-[14px] border border-[var(--c-danger)] bg-[var(--c-danger-50)] px-4 py-2.5 text-[13px] text-[var(--c-danger-600)]";
+
+const getEmbeddedCellClass = (index: number, wide?: boolean): string => {
+  if (wide) return "border-t border-[var(--border)] md:col-span-2";
+  if (index === 0) return "";
+  if (index === 1) {
+    return "border-t border-[var(--border)] md:border-t-0 md:border-l";
+  }
+  return index % 2 === 1
+    ? "border-t border-[var(--border)] md:border-l"
+    : "border-t border-[var(--border)]";
+};
 
 type PerfCardSpec = {
   chart: DashboardChart;
@@ -199,14 +212,14 @@ const LoadChart = ({
   const perfCharts = useMemo(() => perfCards.map((card) => card.chart), [perfCards]);
   const perfQuery = useMetricQueries({
     uuid,
-    charts: tab === "overview" ? perfCharts : [],
+    charts: tab === "overview" ? perfCharts : EMPTY_CHARTS,
     isRealtime: perfTimeRange.isRealtime,
     hours: perfTimeRange.queryHours,
     aggregation: CHART_AGGREGATION,
   });
   const latencyQuery = useMetricQueries({
     uuid: nodeEligibleForPing && tab === "network" ? uuid : undefined,
-    charts: tab === "network" ? pingCharts : [],
+    charts: tab === "network" ? pingCharts : EMPTY_CHARTS,
     isRealtime: false,
     hours: latencyTimeRange.queryHours,
     aggregation: CHART_AGGREGATION,
@@ -244,12 +257,35 @@ const LoadChart = ({
         <section
           id="performance"
           aria-label={text.perfSection}
-          className="scroll-mt-24 space-y-3"
+          className="km-glass scroll-mt-24"
         >
-          <TimeRangeTabs range={perfTimeRange} />
-          {perfQuery.error && <div role="alert" className={CHART_ERROR_CLASS}>{perfQuery.error}</div>}
-          <div id="perf" className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {perfCards.map((spec) => {
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 md:px-5 md:pt-5 lg:px-6 lg:pt-6">
+            <TimeRangeTabs range={perfTimeRange} />
+            <div className="hidden items-center gap-2 text-[13px] sm:inline-flex">
+              {perfTimeRange.isRealtime ? (
+                <span className="inline-flex items-center gap-1.5 font-medium text-[var(--c-ok-600)]">
+                  <StatusDot status="online" size={7} />
+                  <span>{t("common.real_time")}</span>
+                </span>
+              ) : (
+                <span className="km-num text-[var(--fg-muted)]">
+                  {text.recentRangeLabel(perfTimeRange.displayRangeHours)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {perfQuery.error && (
+            <div
+              role="alert"
+              className={`${CHART_ERROR_CLASS} mx-4 mt-4 md:mx-5 lg:mx-6`}
+            >
+              {perfQuery.error}
+            </div>
+          )}
+
+          <div id="perf" className="grid grid-cols-1 md:grid-cols-2">
+            {perfCards.map((spec, index) => {
               const usesRealtime =
                 perfTimeRange.isRealtime && spec.chart.metrics.some(hasRealtimeSource);
               const busy =
@@ -282,7 +318,8 @@ const LoadChart = ({
                   displayRangeHours={perfTimeRange.displayRangeHours}
                   maxTimeTicks={isMobile ? 3 : spec.wide ? 6 : 4}
                   busy={busy}
-                  className={spec.wide ? "md:col-span-2" : undefined}
+                  embedded
+                  className={getEmbeddedCellClass(index, spec.wide)}
                 />
               );
             })}

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   CartesianGrid,
   Line,
@@ -12,7 +13,6 @@ import { Activity } from "lucide-react";
 import {
   LossBadge,
   RechartsGlassTooltip,
-  SignalStrip,
 } from "@/components/koumei";
 import { useKoumeiText } from "@/lib/koumei-i18n";
 import { extractPingSeriesTargets } from "@/lib/koumei-ping";
@@ -40,8 +40,10 @@ export interface PingSectionProps {
   busy?: boolean;
 }
 
-const TARGET_COLUMNS =
-  "grid-cols-[minmax(0,1fr)_4.5rem_4rem_4.5rem] md:grid-cols-[8rem_minmax(0,1fr)_repeat(5,5.25rem)] lg:grid-cols-[9rem_minmax(0,1fr)_repeat(6,6rem)]";
+const formatLatencyMs = (value: number | null, decimals = 0): string => {
+  if (value === null || !Number.isFinite(value)) return "—";
+  return decimals > 0 ? `${value.toFixed(decimals)} ms` : `${Math.round(value)} ms`;
+};
 
 export const PingSection: React.FC<PingSectionProps> = ({
   timeControl,
@@ -55,6 +57,7 @@ export const PingSection: React.FC<PingSectionProps> = ({
   uuid,
   busy,
 }) => {
+  const { t } = useTranslation();
   const text = useKoumeiText();
   const [hiddenKeys, setHiddenKeys] = useState<Set<string>>(() => new Set());
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
@@ -147,50 +150,209 @@ export const PingSection: React.FC<PingSectionProps> = ({
     });
   };
 
-  return (
-    <section id="ping">
-      <div className="mb-2 flex flex-wrap items-start gap-x-1.5 gap-y-2 sm:gap-x-3">
-        <div className="min-w-0 max-w-full grow">{timeControl}</div>
-        <div className="ml-auto flex min-h-10 items-center text-[13px]">
-          <button
-            type="button"
-            aria-pressed={ewmaEnabled}
-            onClick={onToggleEwma}
-            className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-[12px] border px-2.5 font-medium transition-colors ${
-              ewmaEnabled
-                ? "border-[var(--accent-soft-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
-                : "border-[var(--border)] bg-[var(--surface-glass)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
-            }`}
-          >
-            <Activity size={13} aria-hidden="true" />
-            <span>{text.smoothPeaks}</span>
-          </button>
-        </div>
-      </div>
+  const showAllTargets = () => {
+    setHiddenKeys(new Set());
+  };
 
-      {/* Empty State */}
-      {computedTargets.length === 0 ? (
-        <div
-          aria-busy={busy}
-          className={`km-glass flex min-h-[176px] items-center justify-center p-4 text-[13px] text-[var(--fg-muted)] transition-opacity ${
-            busy ? "opacity-60" : "opacity-100"
-          }`}
+  const hasHiddenTargets =
+    computedTargets.length > 0 && visibleKeySet.size < computedTargets.length;
+
+  const ewmaButton = (
+    <button
+      type="button"
+      aria-pressed={ewmaEnabled}
+      onClick={onToggleEwma}
+      className={`ml-auto inline-flex h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border px-2.5 text-[12px] font-medium transition-colors ${
+        ewmaEnabled
+          ? "border-[var(--accent-soft-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]"
+          : "border-[var(--border)] bg-[var(--surface-solid)]/70 text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg)]"
+      }`}
+    >
+      <Activity size={13} aria-hidden="true" />
+      <span>{text.smoothPeaks}</span>
+    </button>
+  );
+
+  return (
+    <section id="ping" className="km-glass overflow-clip">
+      <div className="grid grid-cols-1 lg:h-[518px] lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]">
+        {/* Left Sidebar: Fixed-Height Scrollable Target List */}
+        <aside
+          aria-label={text.targetHeader}
+          className="flex min-h-0 max-h-[300px] flex-col border-b border-[var(--border)] lg:h-full lg:max-h-none lg:border-b-0 lg:border-r"
         >
-          {text.noPingData}
-        </div>
-      ) : (
-        <>
-          <div className="km-glass p-3 sm:p-4" aria-busy={busy}>
-            <div className="h-72 w-full md:h-[320px]">
-              {view.rows.length === 0 ? (
-                <div className="km-num flex h-full items-center justify-center text-[12px] text-[var(--fg-subtle)]">
+          <div className="flex min-h-[50px] shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-2 md:px-5">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-[13px] font-semibold text-[var(--fg)]">
+                {text.targetHeader}
+              </span>
+              <span className="km-num inline-flex h-5 items-center rounded-[6px] bg-[var(--track)] px-1.5 text-[12px] font-medium text-[var(--fg-muted)]">
+                {computedTargets.length}
+              </span>
+            </div>
+            {hasHiddenTargets && (
+              <button
+                type="button"
+                onClick={showAllTargets}
+                className="cursor-pointer text-[12px] font-medium text-[var(--accent-text)] hover:underline"
+              >
+                {text.selectAll}
+              </button>
+            )}
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {computedTargets.length === 0 ? (
+              busy ? (
+                <div aria-hidden="true" className="divide-y divide-[var(--border)]">
+                  {[0, 1, 2, 3].map((slot) => (
+                    <div key={slot} className="space-y-2 px-4 py-3.5 md:px-5">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="h-3.5 w-28 rounded bg-[var(--track)]" />
+                        <div className="h-3.5 w-16 rounded bg-[var(--track)]" />
+                      </div>
+                      <div className="h-3 w-48 rounded bg-[var(--track)]/70" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex h-full min-h-[160px] items-center justify-center p-6 text-center text-[13px] text-[var(--fg-subtle)]">
                   —
+                </div>
+              )
+            ) : (
+              computedTargets.map((target) => {
+                const isVisible = visibleKeySet.has(target.series.stableKey);
+
+                return (
+                  <div
+                    key={target.series.stableKey}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isVisible}
+                    onClick={() => toggleTarget(target.series.stableKey)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        toggleTarget(target.series.stableKey);
+                      }
+                    }}
+                    onMouseEnter={() => setHoveredKey(target.series.stableKey)}
+                    onMouseLeave={() =>
+                      setHoveredKey((prev) =>
+                        prev === target.series.stableKey ? null : prev,
+                      )
+                    }
+                    className={`cursor-pointer border-b border-[var(--border)] px-4 py-3 last:border-b-0 transition-[background-color,opacity] hover:bg-[var(--row-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] md:px-5 ${
+                      isVisible ? "" : "opacity-45 hover:opacity-75"
+                    }`}
+                  >
+                    {/* Row 1: Color Dot + Name | Loss + Latest */}
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border-[1.5px] border-solid transition-[background-color,box-shadow]"
+                          style={{
+                            borderColor: target.color,
+                            backgroundColor: isVisible
+                              ? target.color
+                              : "transparent",
+                            boxShadow: isVisible
+                              ? `0 0 0 3px color-mix(in oklab, ${target.color} 18%, transparent)`
+                              : "none",
+                          }}
+                        />
+                        <span
+                          title={target.series.label}
+                          className={`truncate text-[14px] font-semibold ${
+                            isVisible
+                              ? "text-[var(--fg)]"
+                              : "text-[var(--fg-muted)]"
+                          }`}
+                        >
+                          {target.series.label}
+                        </span>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="sr-only">{text.latencyLoss} </span>
+                        <LossBadge
+                          lossPercent={target.lossPercent}
+                          className="text-[12px]"
+                        />
+                        <span className="km-num text-right text-[13px] font-semibold text-[var(--fg)] whitespace-nowrap">
+                          <span className="sr-only">{text.latencyLatest} </span>
+                          {formatLatencyMs(target.latestMs)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Row 2: Direct Text Summary (Avg, Min, Max, Jitter) */}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 pl-5 text-[12px] leading-relaxed tabular-nums text-[var(--fg-muted)]">
+                      <span className="whitespace-nowrap">
+                        <span className="text-[var(--fg-subtle)]">
+                          {text.latencyAvg}{" "}
+                        </span>
+                        <span className="km-num font-medium text-[var(--fg)]">
+                          {formatLatencyMs(target.avgMs)}
+                        </span>
+                      </span>
+                      <span className="whitespace-nowrap">
+                        <span className="text-[var(--fg-subtle)]">
+                          {text.latencyMin}{" "}
+                        </span>
+                        <span className="km-num font-normal text-[var(--fg-muted)]">
+                          {formatLatencyMs(target.minMs)}
+                        </span>
+                      </span>
+                      <span className="whitespace-nowrap">
+                        <span className="text-[var(--fg-subtle)]">
+                          {text.latencyMax}{" "}
+                        </span>
+                        <span className="km-num font-normal text-[var(--fg-muted)]">
+                          {formatLatencyMs(target.maxMs)}
+                        </span>
+                      </span>
+                      <span className="whitespace-nowrap">
+                        <span className="text-[var(--fg-subtle)]">
+                          {text.latencyJitter}{" "}
+                        </span>
+                        <span className="km-num font-normal text-[var(--fg-muted)]">
+                          {formatLatencyMs(target.jitterMs, 1)}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        {/* Right Area: Fixed-Position Compact Header Controls + Latency Line Chart */}
+        <div className="flex min-w-0 flex-col lg:h-full lg:min-h-0">
+          <div className="flex min-h-[50px] shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-[var(--border)] px-4 py-2 md:px-5 lg:px-6">
+            <div className="min-w-0 max-w-full">{timeControl}</div>
+            {ewmaButton}
+          </div>
+
+          <div className="min-w-0 flex-1 p-4 md:p-5 lg:min-h-0 lg:p-6" aria-busy={busy}>
+            <div className="h-[300px] w-full sm:h-[340px] lg:h-full">
+              {view.rows.length === 0 ? (
+                <div className="flex h-full items-center justify-center text-[13px] text-[var(--fg-muted)]">
+                  {busy ? t("loading") : text.noPingData}
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
                     data={view.rows}
-                    margin={{ top: 10, right: TIME_AXIS_END_MARGIN, bottom: 2, left: 4 }}
+                    margin={{
+                      top: 10,
+                      right: TIME_AXIS_END_MARGIN,
+                      bottom: 2,
+                      left: 4,
+                    }}
                   >
                     <CartesianGrid
                       vertical={false}
@@ -283,146 +445,8 @@ export const PingSection: React.FC<PingSectionProps> = ({
               )}
             </div>
           </div>
-
-          <div className="km-glass mt-3 overflow-hidden rounded-[20px] md:mt-4">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 px-4 pt-3.5 pb-1.5 text-[13px] text-[var(--fg-muted)] sm:px-5 md:hidden">
-              <span>{text.lossDistribution}</span>
-              <span>{text.recentRangeLabel(displayRangeHours)}</span>
-            </div>
-            <div
-              className={`grid ${TARGET_COLUMNS} items-center gap-x-2.5 border-b border-[var(--border)] px-4 pt-1.5 pb-2.5 text-[13px] font-medium text-[var(--fg-muted)] sm:px-5 md:py-3`}
-            >
-              <span>{text.targetHeader}</span>
-              <span className="hidden truncate md:block">
-                {text.lossDistribution} ·{" "}
-                {text.recentRangeLabel(displayRangeHours)}
-              </span>
-              <span className="hidden text-right md:block">
-                {text.latencyMin}
-              </span>
-              <span className="text-right max-md:col-start-4 max-md:row-start-1">
-                {text.latencyAvg}
-              </span>
-              <span className="hidden text-right md:block">
-                {text.latencyMax}
-              </span>
-              <span className="hidden text-right lg:block">
-                {text.latencyJitter}
-              </span>
-              <span className="text-right max-md:col-start-3 max-md:row-start-1">
-                {text.latencyLoss}
-              </span>
-              <span className="text-right max-md:col-start-2 max-md:row-start-1">
-                {text.latencyLatest}
-              </span>
-            </div>
-
-            {computedTargets.map((target) => {
-              const isVisible = visibleKeySet.has(target.series.stableKey);
-
-              return (
-                <div
-                  key={target.series.stableKey}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={isVisible}
-                  onClick={() => toggleTarget(target.series.stableKey)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      toggleTarget(target.series.stableKey);
-                    }
-                  }}
-                  onMouseEnter={() => setHoveredKey(target.series.stableKey)}
-                  onMouseLeave={() =>
-                    setHoveredKey((prev) =>
-                      prev === target.series.stableKey ? null : prev,
-                    )
-                  }
-                  className={`grid ${TARGET_COLUMNS} cursor-pointer items-center gap-x-2.5 gap-y-2 border-b border-[var(--border)] px-4 py-2.5 last:border-b-0 transition-[background-color,opacity] hover:bg-[var(--row-hover)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] sm:px-5 md:min-h-12 md:py-0 ${isVisible ? "" : "opacity-45 hover:opacity-75"}`}
-                >
-                  {/* Target Color Indicator + Name */}
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="h-2.5 w-2.5 shrink-0 rounded-full border-[1.5px] border-solid transition-[background-color,box-shadow]"
-                      style={{
-                        borderColor: target.color,
-                        backgroundColor: isVisible ? target.color : "transparent",
-                        boxShadow: isVisible
-                          ? `0 0 0 3px color-mix(in oklab, ${target.color} 18%, transparent)`
-                          : "none",
-                      }}
-                    />
-                    <span
-                      title={target.series.label}
-                      className={`truncate text-[14px] font-semibold ${isVisible ? "text-[var(--fg)]" : "text-[var(--fg-muted)]"}`}
-                    >
-                      {target.series.label}
-                    </span>
-                  </div>
-
-                  <div className="min-w-0 max-md:col-span-full max-md:row-start-2">
-                    <SignalStrip
-                      buckets={target.buckets}
-                      mode="loss-line"
-                      zeroLossColor="var(--c-ok)"
-                      height={16}
-                      displayRangeHours={displayRangeHours}
-                    />
-                  </div>
-
-                  {/* Min (>=768px) */}
-                  <span className="km-num hidden text-right text-[13px] text-[var(--fg-muted)] whitespace-nowrap md:block">
-                    {target.minMs !== null
-                      ? `${Math.round(target.minMs)} ms`
-                      : "—"}
-                  </span>
-
-                  {/* Avg */}
-                  <span className="km-num text-right text-[13px] font-semibold text-[var(--fg)] whitespace-nowrap max-md:col-start-4 max-md:row-start-1">
-                    <span className="sr-only">{text.latencyAvg} </span>
-                    {target.avgMs !== null
-                      ? `${Math.round(target.avgMs)} ms`
-                      : "—"}
-                  </span>
-
-                  {/* Max (>=768px) */}
-                  <span className="km-num hidden text-right text-[13px] text-[var(--fg-muted)] whitespace-nowrap md:block">
-                    {target.maxMs !== null
-                      ? `${Math.round(target.maxMs)} ms`
-                      : "—"}
-                  </span>
-
-                  {/* Jitter (>=1024px) */}
-                  <span className="km-num hidden text-right text-[13px] text-[var(--fg-muted)] whitespace-nowrap lg:block">
-                    {target.jitterMs !== null
-                      ? `${target.jitterMs.toFixed(1)} ms`
-                      : "—"}
-                  </span>
-
-                  {/* Loss Badge */}
-                  <div className="flex justify-end max-md:col-start-3 max-md:row-start-1">
-                    <span className="sr-only">{text.latencyLoss} </span>
-                    <LossBadge
-                      lossPercent={target.lossPercent}
-                      className="text-[13px]"
-                    />
-                  </div>
-
-                  {/* Latest */}
-                  <span className="km-num text-right text-[13px] font-semibold text-[var(--fg)] whitespace-nowrap max-md:col-start-2 max-md:row-start-1">
-                    <span className="sr-only">{text.latencyLatest} </span>
-                    {target.latestMs !== null
-                      ? `${Math.round(target.latestMs)} ms`
-                      : "—"}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
+        </div>
+      </div>
     </section>
   );
 };

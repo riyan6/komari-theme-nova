@@ -194,7 +194,7 @@ export default function InstancePage() {
   }
 
   return (
-    <div className="km-page-instance space-y-5">
+    <div className="km-page-instance flex flex-col gap-5">
       {activeTab === "overview" && (
         <>
           <InstanceQuickStats node={node} todayTraffic={todayTraffic} />

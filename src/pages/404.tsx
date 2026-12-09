@@ -10,7 +10,7 @@ const NotFound: React.FC = () => {
   const reducedMotion = useReducedMotion();
 
   return (
-    <div className="km-page-404 relative flex min-h-screen flex-col items-center justify-center overflow-x-clip bg-[var(--bg)] px-4 py-12 text-center text-[var(--fg)]">
+    <div className="km-page-404 km-bg-grid relative flex min-h-screen flex-col items-center justify-center overflow-x-clip px-4 py-12 text-center text-[var(--fg)]">
       <AuroraBackdrop />
       <div className="km-glass relative z-10 flex w-full max-w-md flex-col items-center gap-4 px-8 py-10">
         <motion.div

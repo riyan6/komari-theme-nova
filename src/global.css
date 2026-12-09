@@ -129,6 +129,10 @@ body,
 }
 
 @media (forced-colors: active) {
+  body,
+  .km-bg-grid {
+    background-image: none;
+  }
   .km-glass,
   .km-glass-sub,
   .km-card {

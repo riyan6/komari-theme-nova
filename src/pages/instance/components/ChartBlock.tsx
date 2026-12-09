@@ -39,6 +39,7 @@ export interface ChartBlockProps {
   displayRangeHours?: number;
   maxTimeTicks: number;
   busy?: boolean;
+  embedded?: boolean;
   className?: string;
 }
 
@@ -111,6 +112,7 @@ const ChartBlock: React.FC<ChartBlockProps> = ({
   displayRangeHours,
   maxTimeTicks,
   busy,
+  embedded = false,
   className,
 }) => {
   const uid = useId().replace(/:/g, "");
@@ -236,7 +238,9 @@ const ChartBlock: React.FC<ChartBlockProps> = ({
   return (
     <section
       aria-busy={busy}
-      className={`km-glass flex flex-col justify-between p-4 ${className ?? ""}`}
+      className={`flex min-w-0 flex-col justify-between ${
+        embedded ? "p-4 md:p-5 lg:p-6" : "km-glass p-4"
+      } ${className ?? ""}`}
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-3">

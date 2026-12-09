@@ -60,6 +60,8 @@ html:not(.dark) {
   --signal-ok: #55A57D;
   --signal-zero-loss: #A7E7C5;
   --grid-line: #EEF2F7;
+  --bg-grid-primary: rgba(75, 85, 99, 0.06);
+  --bg-grid-secondary: rgba(107, 114, 128, 0.04);
 
   --accent: #2563EB;
   --accent-fg: #FFFFFF;
@@ -163,6 +165,8 @@ html.dark {
   --signal-ok: #55A57D;
   --signal-zero-loss: rgba(52, 211, 153, 0.30);
   --grid-line: rgba(255, 255, 255, 0.07);
+  --bg-grid-primary: rgba(148, 163, 184, 0.075);
+  --bg-grid-secondary: rgba(148, 163, 184, 0.045);
 
   --accent: #3B82F6;
   --accent-fg: #FFFFFF;
@@ -357,6 +361,48 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+body,
+.km-bg-grid {
+  background-color: var(--bg);
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 5px,
+      var(--bg-grid-primary) 5px,
+      var(--bg-grid-primary) 6px,
+      transparent 6px,
+      transparent 15px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 5px,
+      var(--bg-grid-primary) 5px,
+      var(--bg-grid-primary) 6px,
+      transparent 6px,
+      transparent 15px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 10px,
+      var(--bg-grid-secondary) 10px,
+      var(--bg-grid-secondary) 11px,
+      transparent 11px,
+      transparent 30px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 10px,
+      var(--bg-grid-secondary) 10px,
+      var(--bg-grid-secondary) 11px,
+      transparent 11px,
+      transparent 30px
+    );
 }
 
 .radix-themes {

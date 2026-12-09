@@ -1,5 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { ArrowUpDown, Cpu, HardDrive, MemoryStick } from "lucide-react";
+import { IconChip } from "@/components/koumei";
 import {
   METRIC_CSS_VARS,
   resolveThresholdColor,
@@ -15,44 +17,31 @@ export interface InstanceQuickStatsProps {
 
 const EMPTY = "—";
 
-/** 数值 + 单位：数字用大号粗体，单位缩小一号并跟随数字颜色。 */
+/** 数值 + 单位：数字用大号粗体，单位缩小一号并跟随对应层级颜色。 */
 interface ValueParts {
   num: string;
   unit?: string;
 }
 
-/**
- * 四列之间的竖线：xl 一行四列时第 2~4 列有竖线；sm 两列时第 2、4 列有竖线；
- * 更窄时单列堆叠，不画分隔线。竖线两侧留出对称内边距，数值不贴线。
- */
-const CELL_CLASS = [
-  "sm:pr-5 xl:pr-7 xl:pl-0",
-  "sm:border-l sm:border-[var(--border)] sm:pl-5 xl:px-7",
-  "sm:pr-5 xl:border-l xl:border-[var(--border)] xl:px-7",
-  "sm:border-l sm:border-[var(--border)] sm:pl-5 xl:pl-7 xl:pr-0",
-] as const;
-
-const CELL_LABEL_CLASS =
-  "truncate text-[13px] font-medium text-[var(--fg-muted)]";
-const CELL_SUB_CLASS =
-  "mt-3 truncate text-[13px] font-normal tabular-nums text-[var(--fg-muted)]";
-const CELL_VALUE_CLASS =
-  "km-display-num shrink-0 text-[20px] font-bold leading-none";
-const VALUE_UNIT_CLASS = "ml-0.5 text-[13px] font-semibold";
-
 const ValueText: React.FC<{
   parts: ValueParts;
   className?: string;
+  unitClassName?: string;
   style?: React.CSSProperties;
-}> = ({ parts, className, style }) => (
+}> = ({
+  parts,
+  className,
+  unitClassName = "ml-0.5 text-[13px] font-semibold",
+  style,
+}) => (
   <span className={className} style={style}>
     {parts.num}
-    {parts.unit && <span className={VALUE_UNIT_CLASS}>{parts.unit}</span>}
+    {parts.unit && <span className={unitClassName}>{parts.unit}</span>}
   </span>
 );
 
-interface MetricCellProps {
-  className: string;
+interface MetricCardProps {
+  icon: React.ReactNode;
   label: string;
   parts: ValueParts;
   percent: number;
@@ -61,8 +50,8 @@ interface MetricCellProps {
   sub: string;
 }
 
-const MetricCell: React.FC<MetricCellProps> = ({
-  className,
+const MetricCard: React.FC<MetricCardProps> = ({
+  icon,
   label,
   parts,
   percent,
@@ -76,12 +65,23 @@ const MetricCell: React.FC<MetricCellProps> = ({
   const resolved = resolveThresholdColor(safePercent, color, !online);
 
   return (
-    <div className={`min-w-0 ${className}`}>
-      <div className="flex min-h-7 items-baseline justify-between gap-4">
-        <span className={CELL_LABEL_CLASS}>{label}</span>
+    <article className="km-glass flex min-w-0 flex-col justify-between gap-3 p-4">
+      <div className="flex min-w-0 items-center gap-2">
+        <IconChip
+          icon={icon}
+          color={online ? resolved : color}
+          size="sm"
+          muted={!online}
+        />
+        <span className="truncate text-[13px] font-medium text-[var(--fg-muted)]">
+          {label}
+        </span>
+      </div>
+
+      <div className="flex min-h-[26px] items-baseline whitespace-nowrap">
         <ValueText
           parts={parts}
-          className={CELL_VALUE_CLASS}
+          className="km-display-num text-[24px] leading-none"
           style={{
             color: online
               ? METRIC_CSS_VARS[resolved].strong
@@ -90,7 +90,15 @@ const MetricCell: React.FC<MetricCellProps> = ({
         />
       </div>
 
-      <div className="mt-3 flex h-5 items-center">
+      <div className="space-y-2">
+        <p
+          className={`truncate text-[13px] font-normal leading-tight tabular-nums ${
+            online ? "text-[var(--fg-muted)]" : "text-[var(--fg-subtle)]"
+          }`}
+        >
+          {sub}
+        </p>
+
         <div
           aria-hidden="true"
           className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--track)]"
@@ -106,69 +114,161 @@ const MetricCell: React.FC<MetricCellProps> = ({
           )}
         </div>
       </div>
-
-      <p className={CELL_SUB_CLASS}>{sub}</p>
-    </div>
+    </article>
   );
 };
 
-interface NetworkCellProps {
-  className: string;
+interface NetworkCardProps {
+  icon: React.ReactNode;
   label: string;
   down: ValueParts;
   up: ValueParts;
-  sub: string;
+  todayLabel: string;
+  todayTraffic: { down: number | null; up: number | null };
+  downBytes: number;
+  upBytes: number;
   online: boolean;
   downloadLabel: string;
   uploadLabel: string;
 }
 
-const NetworkCell: React.FC<NetworkCellProps> = ({
-  className,
+const NetworkCard: React.FC<NetworkCardProps> = ({
+  icon,
   label,
   down,
   up,
-  sub,
+  todayLabel,
+  todayTraffic,
+  downBytes,
+  upBytes,
   online,
   downloadLabel,
   uploadLabel,
-}) => (
-  <div className={`min-w-0 ${className}`}>
-    <div className="flex min-h-7 items-baseline justify-between gap-4">
-      <span className={CELL_LABEL_CLASS}>{label}</span>
-    </div>
+}) => {
+  const hasTodayTraffic =
+    todayTraffic.down !== null || todayTraffic.up !== null;
+  const todayDown = todayTraffic.down ?? 0;
+  const todayUp = todayTraffic.up ?? 0;
+  const todaySum = todayDown + todayUp;
+  const liveSum = online ? Math.max(0, downBytes) + Math.max(0, upBytes) : 0;
 
-    <div className="mt-3 flex h-5 flex-wrap items-center gap-x-5 gap-y-1">
-      <span
-        className={`${CELL_VALUE_CLASS} inline-flex items-center gap-1 ${
-          online ? "text-[var(--fg)]" : "text-[var(--fg-subtle)]"
-        }`}
-      >
-        <span aria-hidden="true" className="text-[var(--c-down)]">
-          ↓
-        </span>
-        <span className="sr-only">{downloadLabel} </span>
-        <ValueText parts={down} />
-      </span>
-      <span
-        className={`${CELL_VALUE_CLASS} inline-flex items-center gap-1 ${
-          online ? "text-[var(--fg-muted)]" : "text-[var(--fg-subtle)]"
-        }`}
-      >
-        <span aria-hidden="true" className="text-[var(--c-up)]">
-          ↑
-        </span>
-        <span className="sr-only">{uploadLabel} </span>
-        <ValueText parts={up} />
-      </span>
-    </div>
+  let downRatioPct = 0;
+  let hasSplit = false;
+  if (todayTraffic.down !== null && todayTraffic.up !== null && todaySum > 0) {
+    downRatioPct = (todayDown / todaySum) * 100;
+    hasSplit = true;
+  } else if (liveSum > 0) {
+    downRatioPct = (Math.max(0, downBytes) / liveSum) * 100;
+    hasSplit = true;
+  }
+  const upRatioPct = hasSplit ? 100 - downRatioPct : 0;
 
-    <p className={CELL_SUB_CLASS}>{sub}</p>
-  </div>
-);
+  return (
+    <article className="km-glass flex min-w-0 flex-col justify-between gap-3 p-4">
+      <div className="flex min-w-0 items-center gap-2">
+        <IconChip icon={icon} color="down" size="sm" muted={!online} />
+        <span className="truncate text-[13px] font-medium text-[var(--fg-muted)]">
+          {label}
+        </span>
+      </div>
+
+      <div className="flex min-h-[26px] flex-wrap items-baseline gap-x-4 gap-y-1 whitespace-nowrap">
+        <span
+          className={`km-display-num inline-flex items-baseline gap-1 text-[21px] leading-none sm:text-[22px] ${
+            online ? "text-[var(--fg)]" : "text-[var(--fg-subtle)]"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className="text-[15px] font-bold text-[var(--c-down)]"
+          >
+            ↓
+          </span>
+          <span className="sr-only">{downloadLabel} </span>
+          <ValueText
+            parts={down}
+            unitClassName="ml-0.5 text-[13px] font-semibold text-[var(--fg-muted)]"
+          />
+        </span>
+        <span
+          className={`km-display-num inline-flex items-baseline gap-1 text-[21px] leading-none sm:text-[22px] ${
+            online ? "text-[var(--fg)]" : "text-[var(--fg-subtle)]"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className="text-[15px] font-bold text-[var(--c-up)]"
+          >
+            ↑
+          </span>
+          <span className="sr-only">{uploadLabel} </span>
+          <ValueText
+            parts={up}
+            unitClassName="ml-0.5 text-[13px] font-semibold text-[var(--fg-muted)]"
+          />
+        </span>
+      </div>
+
+      <div className="space-y-2">
+        <p className="flex min-w-0 items-center gap-2 truncate text-[13px] font-normal leading-tight tabular-nums text-[var(--fg-muted)]">
+          {hasTodayTraffic ? (
+            <>
+              <span className="shrink-0">{todayLabel}</span>
+              <span className="inline-flex min-w-0 items-center gap-2.5 truncate">
+                <span className="truncate">
+                  <span aria-hidden="true" className="text-[var(--c-down-600)]">
+                    ↓{" "}
+                  </span>
+                  {todayTraffic.down !== null
+                    ? formatBytes(todayTraffic.down)
+                    : EMPTY}
+                </span>
+                <span className="truncate">
+                  <span aria-hidden="true" className="text-[var(--c-up-600)]">
+                    ↑{" "}
+                  </span>
+                  {todayTraffic.up !== null
+                    ? formatBytes(todayTraffic.up)
+                    : EMPTY}
+                </span>
+              </span>
+            </>
+          ) : (
+            <span className="text-[var(--fg-subtle)]">{EMPTY}</span>
+          )}
+        </p>
+
+        <div
+          aria-hidden="true"
+          className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--track)]"
+        >
+          {hasSplit && (
+            <>
+              <div
+                className="h-full transition-[width] duration-300 ease-out"
+                style={{
+                  width: `${downRatioPct}%`,
+                  backgroundColor: "var(--c-down)",
+                }}
+              />
+              <div
+                className="h-full transition-[width] duration-300 ease-out"
+                style={{
+                  width: `${upRatioPct}%`,
+                  backgroundColor: "var(--c-up)",
+                }}
+              />
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+};
 
 /**
- * 概况页顶部的实时速览：CPU / 内存 / 磁盘 / 实时网速四列，直接落在页面背景上，不包卡片。
+ * 概况页顶部的实时速览：CPU / 内存 / 磁盘 / 实时网速四张玻璃拟态卡片，
+ * 与概览页 StatusHero 及下方图表卡片保持统一的圆角、IconChip 与色阶体系。
  * 数据来自 useNoiseProbe 的节点（LiveData 每 2 秒轮询），今日流量由页面按周期重新查询。
  */
 export const InstanceQuickStats: React.FC<InstanceQuickStatsProps> = ({
@@ -204,23 +304,14 @@ export const InstanceQuickStats: React.FC<InstanceQuickStatsProps> = ({
     ? `${formatBytes(node.diskUsed)} / ${formatBytes(node.diskTotal)}`
     : EMPTY;
 
-  const todayText =
-    todayTraffic.down === null && todayTraffic.up === null
-      ? EMPTY
-      : `${t("instancePreview.today")} ↓ ${
-          todayTraffic.down !== null ? formatBytes(todayTraffic.down) : EMPTY
-        } ↑ ${
-          todayTraffic.up !== null ? formatBytes(todayTraffic.up) : EMPTY
-        }`;
-
   return (
     <section
       aria-label={t("instancePreview.label")}
-      className="km-instance-preview my-4"
+      className="km-instance-preview"
     >
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-x-0 sm:gap-y-6 xl:grid-cols-4 xl:gap-0">
-        <MetricCell
-          className={CELL_CLASS[0]}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          icon={<Cpu size={14} />}
           label={t("status.th_cpu")}
           parts={percentParts(node.cpu)}
           percent={node.cpu}
@@ -228,8 +319,8 @@ export const InstanceQuickStats: React.FC<InstanceQuickStatsProps> = ({
           online={online}
           sub={loadText}
         />
-        <MetricCell
-          className={CELL_CLASS[1]}
+        <MetricCard
+          icon={<MemoryStick size={14} />}
           label={t("nodeCard.ram")}
           parts={percentParts(node.mem)}
           percent={node.mem}
@@ -237,8 +328,8 @@ export const InstanceQuickStats: React.FC<InstanceQuickStatsProps> = ({
           online={online}
           sub={memoryText}
         />
-        <MetricCell
-          className={CELL_CLASS[2]}
+        <MetricCard
+          icon={<HardDrive size={14} />}
           label={t("nodeCard.disk")}
           parts={percentParts(node.disk)}
           percent={node.disk}
@@ -246,12 +337,15 @@ export const InstanceQuickStats: React.FC<InstanceQuickStatsProps> = ({
           online={online}
           sub={diskText}
         />
-        <NetworkCell
-          className={CELL_CLASS[3]}
+        <NetworkCard
+          icon={<ArrowUpDown size={14} />}
           label={t("instancePreview.realtimeSpeed")}
           down={speedParts(node.downBytes)}
           up={speedParts(node.upBytes)}
-          sub={todayText}
+          todayLabel={t("instancePreview.today")}
+          todayTraffic={todayTraffic}
+          downBytes={node.downBytes}
+          upBytes={node.upBytes}
           online={online}
           downloadLabel={t("dashboard.downloadRate")}
           uploadLabel={t("dashboard.uploadRate")}
